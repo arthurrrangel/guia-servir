@@ -9,8 +9,9 @@
    Fora do celular, não existe.
    ============================================================================= */
 import { useEffect, useState } from 'react';
+import { Seta } from '@/components/site/Blocos';
 
-const CHAMADAS = ['.s-heroi .s-acoes', '.vr-ingresso .s-acoes', '#reserva', '.s-fim .s-acoes', '.s-pe'];
+const CHAMADAS = ['.s-heroi .s-acoes', '.vr-ingresso .s-acoes', '.vr-chamada-meio .s-acoes', '#reserva', '.s-fim .s-acoes', '.s-pe'];
 
 export default function BarraReserva() {
   const [ver, setVer] = useState(false);
@@ -44,7 +45,7 @@ export default function BarraReserva() {
 
   return (
     <div className={'vr-barra' + (ver ? ' ver' : '')} aria-hidden={!ver}>
-      <a className="s-pil vr-ouro" href="#reserva" tabIndex={ver ? 0 : -1}>Garantir meu lugar</a>
+      <a className="s-pil vr-ouro vr-grande" href="#reserva" tabIndex={ver ? 0 : -1}>Garantir meu lugar <Seta /></a>
     </div>
   );
 }

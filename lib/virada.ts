@@ -186,6 +186,16 @@ export function fraseDaContagem(c: Contagem): { texto: string; it: string } {
   }
 }
 
+/** Quantos já se inscreveram (pessoas, não reservas): a capacidade menos o que
+ *  resta. 22/11/2026, "ir totalizando a quantidade de inscritos". */
+export const inscritosDe = (restantes: number) => Math.max(0, Math.min(VIRADA.capacidade, VIRADA.capacidade - restantes));
+export function fraseDosInscritos(restantes: number): { forte: string; resto: string } {
+  const n = inscritosDe(restantes);
+  if (restantes <= 0) return { forte: 'Esgotado', resto: `${VIRADA.capacidade} inscritos` };
+  if (n === 0) return { forte: 'Inscrições abertas', resto: `máximo de ${VIRADA.capacidade}` };
+  return { forte: n === 1 ? '1 inscrito' : `${n} inscritos`, resto: restantes === 1 ? 'resta 1 lugar' : `restam ${restantes} lugares` };
+}
+
 /** A linha das vagas, quando o banco diz quantas restam. Até 30, a urgência
  *  é o número; zero, esgotou. */
 export function fraseDasVagas(restantes: number): string {

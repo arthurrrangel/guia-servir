@@ -246,8 +246,8 @@ export default function ReservaVirada() {
         </button>
         <p className="s-micro">
           {restantes !== null && restantes > 0 && restantes <= 30
-            ? `Últimos ${restantes} lugares. Grátis, só ${VIRADA.capacidade} lugares.`
-            : `Grátis, só ${VIRADA.capacidade} lugares.`}
+            ? `Últimos ${restantes} lugares. Entrada franca, máximo de ${VIRADA.capacidade} inscritos.`
+            : `Entrada franca, máximo de ${VIRADA.capacidade} inscritos.`}
           {' '}Seus dados servem só para a sua reserva (<a href="/privacidade">privacidade</a>).
         </p>
       </div>

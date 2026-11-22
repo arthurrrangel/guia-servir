@@ -72,7 +72,7 @@ try {
     /* 21/11/2026: no celular a linha de baixo é só o lugar; com as vagas e o
        "para quem é", o texto subia para cima do rosto da foto no celular baixo */
     const micro = (await p.locator('.s-heroi .s-micro').innerText()).replace(/\s+/g, ' ').trim();
-    ok(toque ? micro === 'Espaço Bethel, Barra de Guaratiba' : /Espaço Bethel, Barra de Guaratiba · Grátis, só 150 lugares\./.test(micro),
+    ok(toque ? micro === 'Espaço Bethel, Barra de Guaratiba' : /Espaço Bethel, Barra de Guaratiba · Entrada franca, máximo de 150 inscritos\./.test(micro),
       `${nome}: a linha de baixo do herói`, micro);
     ok(/31 de dezembro, 19h30/.test(await p.locator('.s-heroi .s-chapeu').innerText()), `${nome}: o chapéu com a data e a hora`);
     const largura = await p.evaluate(() => [document.scrollingElement.scrollWidth, innerWidth]);
@@ -82,7 +82,7 @@ try {
     ok(await p.locator('.vr-lista li').count() === 4, `${nome}: os quatro "para quem é"`);
     /* `liga()` cola a palavra curta na seguinte com espaço que não quebra */
     const faq = (await p.locator('#t-vr-faq').locator('xpath=..').innerText()).replace(/\u00a0/g, ' ');
-    ok(/A reserva é gratuita\?/.test(faq) && /Quantas pessoas posso reservar\?/.test(faq) && !/\[/.test(faq), `${nome}: as perguntas, sem colchete da copy`);
+    ok(/A entrada é franca\?/.test(faq) && /Quantas pessoas posso reservar\?/.test(faq) && !/\[/.test(faq), `${nome}: as perguntas, sem colchete da copy`);
     ok(!/\[/.test(await p.locator('main').innerText()), `${nome}: nenhum colchete da copy na página`);
     /* 21/11/2026 (tarde), "mais comercial", "chamativo": o ingresso com o relógio,
        a chamada em laranja, as faíscas, a faixa de fotos. E "não terá ceia". */
@@ -90,21 +90,35 @@ try {
     const diasCertos = Math.floor((Date.parse('2026-12-31T19:30:00-03:00') - Date.now()) / 86400e3);
     ok(rel.length === 4 && rel.every(t => /^\d{2,3}$/.test(t)) && Math.abs(Number(rel[0]) - diasCertos) <= 1,
       `${nome}: o relógio do ingresso conta dias, horas, minutos e segundos`, rel.join(' '));
-    const fatos = (await p.locator('.vr-fatos .s-fato b').allInnerTexts()).join(' | ');
-    ok(fatos === 'Espaço Bethel | Jantar e fogos | Grátis', `${nome}: o ingresso diz onde, o que a noite tem e que é grátis`, fatos);
+    const argumentos = (await p.locator('.vr-argumentos b').allInnerTexts()).map(t => t.replace(/\u00a0/g, ' ')).join(' | ');
+    ok(argumentos === 'Entrada franca | Jantar para a família | Fogos de artifício | Só 150 lugares', `${nome}: a faixa laranja com os quatro argumentos`, argumentos);
+    ok(await p.locator('.vr-inscritos').count() === 0, `${nome}: sem banco, nenhum número de inscritos inventado`);
+    /* 22/11/2026, "mais chamativo", "pra mobile principalmente" */
+    const selo = ((await p.locator('.s-heroi .vr-selo').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+    ok(/^Faltam \d+ dias · entrada franca$/.test(selo), `${nome}: o selo da urgência no herói`, selo);
+    ok(await dentro('.s-heroi .vr-selo'), `${nome}: o selo na primeira tela`);
+    const fundo = await p.locator('#ingresso').evaluate(e => getComputedStyle(e).backgroundImage);
+    ok(/gradient/.test(fundo), `${nome}: o ingresso é a faixa laranja`, fundo.slice(0, 60));
+    ok(await p.locator('.vr-letreiro[aria-hidden="true"] span').count() === 16, `${nome}: o letreiro, com as oito coisas da noite duas vezes`);
+    ok(await p.locator('.vr-chamada-meio a[href="#reserva"]').count() === 1, `${nome}: a chamada depois da programação`);
+    const prog = await p.locator('.s-heroi a[href="#programacao"]').isVisible();
+    ok(toque ? !prog : prog, `${nome}: ${toque ? 'no celular, uma chamada só no herói' : 'no computador, as duas chamadas no herói'}`);
     ok(!/ceia/i.test(await p.locator('main').innerText()), `${nome}: sem ceia na programação`);
     const ouro = await p.locator('.s-heroi .s-pil.vr-ouro').evaluate(e => [e.textContent, getComputedStyle(e).backgroundColor]).catch(() => null);
-    ok(!!ouro && ouro[0] === 'Garantir meu lugar' && ouro[1] === 'rgb(233, 148, 47)', `${nome}: a chamada principal em laranja`, JSON.stringify(ouro));
-    ok(await p.locator('.s-heroi canvas.vr-faiscas.vivo').count() === 1, `${nome}: as faíscas do herói acesas`);
+    ok(!!ouro && ouro[0].trim() === 'Garantir meu lugar' && ouro[1] === 'rgb(233, 148, 47)', `${nome}: a chamada principal em laranja`, JSON.stringify(ouro));
+    ok(await p.locator('.s-heroi canvas.vr-fogos.vivo').count() === 1, `${nome}: os fogos de artifício do herói acesos`);
     await p.screenshot({ path: `${OUT}/${nome}-primeira-tela.png` });
     await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 25)); } scrollTo(0, 0); });
     await esperar(500);
     await p.screenshot({ path: `${OUT}/${nome}-pagina.png`, fullPage: true });
-    /* as fotos da faixa são preguiçosas: carregam quando chegam perto da tela */
-    await p.locator('.vr-fotos').scrollIntoViewIfNeeded();
-    await p.waitForFunction(() => [...document.querySelectorAll('.vr-fotos img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 15000 }).catch(() => {});
-    const fotos = await p.locator('.vr-fotos img').evaluateAll(is => is.map(i => i.complete && i.naturalWidth > 0));
-    ok(fotos.length === 4 && fotos.every(Boolean), `${nome}: a faixa de fotos, quatro, carregadas`, JSON.stringify(fotos));
+    /* as fotos dos cartões são preguiçosas: carregam quando chegam perto da tela */
+    await p.locator('.vr-cartoes').scrollIntoViewIfNeeded();
+    await p.waitForFunction(() => [...document.querySelectorAll('.vr-cartoes img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 15000 }).catch(() => {});
+    const fotos = await p.locator('.vr-cartoes img').evaluateAll(is => is.map(i => i.complete && i.naturalWidth > 0));
+    ok(fotos.length === 3 && fotos.every(Boolean), `${nome}: os cartões com as três fotos, carregadas`, JSON.stringify(fotos));
+    const cartoes = (await p.locator('.vr-cartao-t b').allInnerTexts()).map(t => t.replace(/\u00a0/g, ' ')).join(' | ');
+    ok(cartoes === 'Jantar para a família | Atividades para as crianças | Culto da virada | Fogos de artifício', `${nome}: os quatro cartões do que a noite tem`, cartoes);
+    ok(await p.locator('.vr-cartao.fogos canvas.vr-fogos').count() === 1, `${nome}: o cartão dos fogos desenhados`);
     /* a barra da reserva: só no celular, quando nenhuma chamada está à vista (a
        faixa de cookies tem a vez dela: a pessoa escolhe antes) */
     await p.getByRole('button', { name: 'Agora não' }).click({ timeout: 3000 }).catch(() => {});
@@ -221,13 +235,30 @@ try {
     ok(!erros.length, `${nome}: painel sem erro de página`, erros.join(' | '));
     await c.close();
   }
+  /* 10 · com o banco: o contador de inscritos e o selo com o número (22/11/2026,
+     "ir totalizando a quantidade de inscritos") */
+  {
+    const c = await ctx(390, 844, true, { get: { aberta: true, restantes: 113 } });
+    const p = await c.newPage();
+    await p.goto(`${BASE}/virada`, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('.vr-inscritos', { timeout: 30000 }).catch(() => {}); await esperar(800);
+    const t = ((await p.locator('.vr-inscritos-t').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+    ok(t === '37 inscritos · restam 113 lugares', 'com o banco: 37 inscritos, restam 113', t);
+    const largura = await p.locator('.vr-inscritos-barra > span').evaluate(e => e.style.width);
+    ok(Math.abs(parseFloat(largura) - 37 / 150 * 100) < 0.5, 'a barra enche na proporção dos inscritos', largura);
+    const selo = ((await p.locator('.vr-selo').innerText()) || '').replace(/\s+/g, ' ').trim();
+    ok(/^Faltam \d+ dias · 37 inscritos$/.test(selo), 'o selo do herói com os inscritos', selo);
+    await c.close();
+  }
+
   /* 9 · menos movimento: as faíscas não acendem, a página fica inteira */
   {
     const c = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const p = await c.newPage();
     await p.goto(`${BASE}/virada`, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('#t-vr', { timeout: 30000 }); await esperar(2200);
-    ok(await p.locator('canvas.vr-faiscas.vivo').count() === 0 && await p.locator('canvas.vr-faiscas').count() === 2, 'menos movimento: as faíscas ficam apagadas');
+    ok(await p.locator('canvas.vr-faiscas.vivo').count() === 0 && await p.locator('canvas.vr-faiscas').count() === 1, 'menos movimento: as faíscas do fecho ficam apagadas');
+    ok(await p.locator('canvas.vr-fogos').count() === 2, 'menos movimento: os fogos ficam parados (o cartão com um estouro desenhado)');
     await c.close();
   }
 } finally { await nav.close(); }

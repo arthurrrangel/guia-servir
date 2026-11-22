@@ -12,8 +12,8 @@
    ============================================================================= */
 import { useEffect, useState } from 'react';
 import { Vozes } from '@/components/site/Blocos';
-import { VIRADA, contagemDaVirada, fraseDaContagem, fraseDasVagas, relogioDaVirada, type Contagem } from '@/lib/virada';
-import { lerVagas, ouvirVagas, type Vagas } from '@/lib/virada-vagas';
+import { VIRADA, contagemDaVirada, fraseDaContagem, fraseDosInscritos, inscritosDe, relogioDaVirada, type Contagem } from '@/lib/virada';
+import { atualizarVagas, lerVagas, ouvirVagas, type Vagas } from '@/lib/virada-vagas';
 
 /* 21/11/2026, "quero mais chamativo e comercialmente atrativo": a contagem
    vira o relógio do ingresso, dias, horas, minutos e segundos, em quatro
@@ -53,11 +53,30 @@ export function ContagemVirada({ id }: { id: string }) {
   );
 }
 
-/** quando a barra das vagas diz alguma coisa */
-export const vagasQueContam = (restantes: number) =>
-  restantes <= 30 || VIRADA.capacidade - restantes >= 15;
+/* O SELO DO HERÓI (22/11/2026, "pra mobile principalmente"): a urgência na
+   primeira tela, com o ponto que pulsa. Até montar, o que é verdade sempre
+   ("Reservas abertas"); durante e depois da noite, nada. */
+export function SeloVirada() {
+  const [c, setC] = useState<Contagem | null>(null);
+  const v = useVagas();
+  useEffect(() => {
+    const roda = () => setC(contagemDaVirada(Date.now()));
+    roda();
+    const t = window.setInterval(roda, 60000);
+    return () => window.clearInterval(t);
+  }, []);
+  if (c && (c.fase === 'agora' || c.fase === 'depois')) return null;
+  const quando = !c ? 'Inscrições abertas'
+    : c.fase === 'hoje' ? 'É hoje'
+    : c.dias === 1 ? 'Falta 1 dia' : `Faltam ${c.dias} dias`;
+  /* com o banco, quantos já se inscreveram; sem ele, a entrada franca */
+  const n = v && v.restantes !== null ? inscritosDe(v.restantes) : 0;
+  const depois = n > 0 ? (n === 1 ? '1 inscrito' : `${n} inscritos`) : 'entrada franca';
+  return <span className="vr-selo"><i aria-hidden="true" />{`${quando} · ${depois}`}</span>;
+}
 
-export function VagasVirada() {
+/** as vagas da página, ao vivo: a consulta única e os avisos depois dela */
+function useVagas(): Vagas | null {
   const [v, setV] = useState<Vagas | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -65,12 +84,28 @@ export function VagasVirada() {
     const sai = ouvirVagas(x => setV(x));
     return () => { vivo = false; sai(); };
   }, []);
-  if (!v || v.restantes === null || !vagasQueContam(v.restantes)) return null;
-  const ocupado = Math.min(100, Math.max(3, ((VIRADA.capacidade - v.restantes) / VIRADA.capacidade) * 100));
+  return v;
+}
+
+/* O CONTADOR DE INSCRITOS (22/11/2026, "ir totalizando a quantidade de inscritos
+   após eles irem se inscrevendo"): quantas pessoas já reservaram, de 150, com a
+   barra enchendo; consulta de novo a cada meio minuto com a aba à vista. Só
+   aparece com número verdadeiro do banco (a migração 118). */
+export function InscritosVirada() {
+  const v = useVagas();
+  useEffect(() => {
+    const t = window.setInterval(() => { if (!document.hidden) void atualizarVagas(); }, 30000);
+    return () => window.clearInterval(t);
+  }, []);
+  if (!v || v.restantes === null) return null;
+  const n = inscritosDe(v.restantes);
+  const f = fraseDosInscritos(v.restantes);
+  const cheio = Math.min(100, Math.max(n > 0 ? 3 : 0, (n / VIRADA.capacidade) * 100));
   return (
-    <div className={'vr-vagas' + (v.restantes <= 30 ? ' poucas' : '')} role="status">
-      <p className="vr-vagas-t">{fraseDasVagas(v.restantes)}</p>
-      <span className="vr-vagas-barra" aria-hidden="true"><span style={{ width: `${ocupado}%` }} /></span>
+    <div className={'vr-inscritos' + (v.restantes <= 30 ? ' poucas' : '')} role="status" aria-live="polite">
+      <p className="vr-inscritos-t"><b>{f.forte}</b> · {f.resto}</p>
+      <span className="vr-inscritos-barra" aria-hidden="true"><span style={{ width: `${cheio}%` }} /></span>
+      <p className="vr-inscritos-max">{`Máximo de ${VIRADA.capacidade} inscritos`}</p>
     </div>
   );
 }

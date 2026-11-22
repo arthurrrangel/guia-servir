@@ -28,8 +28,8 @@ em lib/site/fotos.ts). Os cartões de compartilhamento saem destes arquivos:
 depois de trocar, scripts/og-cartoes.py com os nomes dos sete da igreja.
 
 As 31 originais não estão no repositório (vieram pela conversa, em PNG). Não
-usadas em nenhum lugar: 1, 2, 5, 7, 15, 16 e 28 (a 13, a 17, a 9 e a 12 foram
-para a Virada 2027, em 21/11/2026, com a 30 e a 27 de novo).
+usadas em nenhum lugar: 1, 2, 5, 7, 9, 12, 13, 15, 16 e 28 (a 17 foi para a
+Virada 2027 em 21/11/2026; em 22/11, a 8, a 21, a 29 e a 30 de novo, e a 13 saiu).
 """
 import os, sys
 from PIL import Image
@@ -87,13 +87,15 @@ FOTOS = [
     ('ofertar-heroi', 4, [J(0, 130, 1700, 773), P(620)]),    # o cálice da ceia
     ('chegar-heroi', 22, [J(130, 40, 1720, 930), P(640)]),   # as duas na porta, a placa do culto atrás
     # 21/11/2026: a Virada 2027 (guiachurch.com/virada), com duas das que não tinham lugar
-    ('virada-heroi', 13, [J(0, 50, 1450, 784), P(650)], 74), # grão forte do palco: 74 · a cantora de braço erguido, na luz do palco (P&B): ela fica à direita do título
     ('virada-noite', 17, [V(860)]),                          # a igreja orando junto, mão no peito
-    # 21/11/2026 (tarde), "mais chamativo": a faixa de fotos da Virada, quatro cortes 4:5
-    ('virada-louvor', 30, [V(540)]),                         # a cantora de olhos fechados, na luz azul
-    ('virada-oracao', 27, [V(460)]),                         # a mulher de óculos orando, de mãos juntas
-    ('virada-kids', 9, [V(600)]),                            # a menina sorrindo na sala das crianças
-    ('virada-gente', 12, [V(900)]),                          # o sorriso no meio da igreja
+    # 22/11/2026, "fotos melhores", "comercialmente agressivo": o herói passa a ser a
+    # cantora de braços abertos na luz do palco (cor), e os cartões do que a noite tem
+    ('virada-palco', 8, [J(0, 40, 1200, 649)], 78),          # braços abertos, luz azul: o rosto a 77%, livre do título (com 1350 o "ser" caía na testa)
+    ('virada-palco', 30, [P(540)]),                          # no celular, a cantora de olhos fechados na luz azul
+                                                             # (o 4:5 da 8 cortava os braços e virava só um rosto chorando)
+    ('virada-familia', 21, [Hh(250)]),                       # quatro sorrisos na porta da igreja
+    ('virada-criancas', 29, [Hh(150)]),                      # as crianças com a voluntária do GUIA Kids
+    ('virada-culto', 8, [Hh(250)]),                          # a cantora de braços abertos, as duas mãos no quadro
 ]
 
 PEQUENA = {'v': (640, 800), 'h': (640, 427)}

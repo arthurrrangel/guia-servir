@@ -2,20 +2,22 @@ import type { Metadata } from 'next';
 import { og } from '@/lib/site/meta';
 import { IGREJA, SITE_IGREJA } from '@/lib/igreja';
 import { VIRADA, MAX_POR_RESERVA, whatsDuvida } from '@/lib/virada';
-import { Chapeu, Pil, Img, Heroi, Fecho, Vozes, Sede, SerifaCab, FaixaPerguntas, Visto, ligaTexto, liga } from '@/components/site/Blocos';
+import { Chapeu, Pil, Img, Heroi, Fecho, Vozes, Sede, SerifaCab, FaixaPerguntas, Visto, Seta, ligaTexto, liga } from '@/components/site/Blocos';
 import { Schema } from '@/components/site/Schema';
 import ReservaVirada from '@/components/site/ReservaVirada';
 import Faiscas from '@/components/virada/Faiscas';
+import Fogos from '@/components/virada/Fogos';
 import BarraReserva from '@/components/virada/BarraReserva';
-import { ContagemVirada, VagasVirada } from '@/components/virada/Ingresso';
+import { ContagemVirada, InscritosVirada, SeloVirada } from '@/components/virada/Ingresso';
+import Letreiro from '@/components/virada/Letreiro';
 
 /* =============================================================================
    /virada — A VIRADA 2027 · 21/11/2026
 
    A landing page da noite de 31 de dezembro, com a copy do Arthur
    (Virada_2027_landing_page.pdf) na identidade do guiachurch.com, e a
-   reserva gratuita, com vagas limitadas a 150 pessoas, gravada pelo site
-   (app/api/virada, migração 118). O QR impresso aponta para cá.
+   reserva, com no máximo 150 inscritos, gravada pelo site (app/api/virada,
+   migração 118). O QR impresso aponta para cá.
 
    O que a copy deixou entre colchetes não vai ao ar com colchete (a regra
    dele desde 23/10): o endereço completo, a data de fim das reservas e
@@ -23,24 +25,25 @@ import { ContagemVirada, VagasVirada } from '@/components/virada/Ingresso';
    regra de lib/virada.ts (até 6 por reserva, contando quem reserva), que é
    a que o formulário aplica; o contato é o WhatsApp da igreja.
 
-   "MAIS COMERCIAL" E "CHAMATIVO" (21/11/2026, à tarde). Dentro da identidade
-   (ele já reprovou página fora dela: "esse do Follow tá sem id visual") e sem
-   inventar fato nem número:
-     · as faíscas douradas no herói e no fecho (components/virada/Faiscas.tsx);
-     · logo depois do herói, o INGRESSO: o cartão claro sobre a noite (tela 6
-       do PDF) com a contagem até a noite, o que a noite tem, a reserva grátis
-       e a chamada; as vagas só com número verdadeiro do banco;
-     · a programação ganha a linha do tempo que se acende ao rolar;
-     · as chamadas dizem o que a pessoa ganha ("Garantir meu lugar"), em
-       laranja só nesta página (a chamada principal da noite), e no celular a
-       barra do pé deixa a reserva a um toque (BarraReserva.tsx);
-     · o ingresso conta dias, horas, minutos e segundos, e a faixa de fotos
-       mostra o que a noite tem (louvor, oração, as crianças, a gente);
-     · depois de reservar, "Convidar alguém".
-   "Não terá ceia na virada" (21/11/2026): o culto é louvor e palavra.
+   AS RODADAS "MAIS COMERCIAL" E "CHAMATIVO" (21 e 22/11/2026), dentro da
+   identidade da casa (ele já reprovou página fora dela) e sem inventar fato:
+     · 21/11: as chamadas dizem o que a pessoa ganha ("Garantir meu lugar") e
+       a principal é laranja, só nesta página; o relógio até a noite; a linha
+       do tempo da programação; a barra da reserva no celular; "Convidar
+       alguém" depois de reservar. "Não terá ceia na virada": o culto é
+       louvor e palavra.
+     · 22/11 ("pra mobile principalmente", "fotos melhores", "comercialmente
+       agressivo", "entrada franca", "fogos de artifício", "jantar para
+       família", "150 pessoas máximo de inscritos", "ir totalizando a
+       quantidade de inscritos"): o herói passa a ser a cantora de braços
+       abertos, em cor, com fogos de artifício desenhados no alto da foto; o
+       selo que pulsa com os dias e os inscritos; o letreiro; a faixa laranja
+       com o relógio, o contador de inscritos ao vivo (com a 118) e os quatro
+       argumentos dele; os cartões do que a noite tem (a família, as crianças,
+       o culto, os fogos); a chamada depois da programação.
    ============================================================================= */
 
-const DESCRICAO = `${VIRADA.dataLonga}, no ${VIRADA.local}, ${VIRADA.bairro}. Entre em 2027 na presença de Deus. Reserva gratuita, com vagas limitadas a ${VIRADA.capacidade} pessoas.`;
+const DESCRICAO = `${VIRADA.dataLonga}, no ${VIRADA.local}, ${VIRADA.bairro}. Entrada franca, jantar para a família e fogos de artifício. Máximo de ${VIRADA.capacidade} inscritos.`;
 
 export const metadata: Metadata = {
   title: VIRADA.nome,
@@ -49,21 +52,37 @@ export const metadata: Metadata = {
   openGraph: og('igreja', '/virada', `${VIRADA.nome}: entre em 2027 na presença de Deus`, DESCRICAO, '/og-virada.jpg', 'Virada 2027 · GUIA Church'),
 };
 
-/* a programação da noite, como está na copy */
+/* a programação da noite, como está na copy (22/11: "jantar para família" e
+   "fogos de artifício", nas palavras dele) */
 const NOITE: ReadonlyArray<{ h: string; t: string; d: string; declaracao?: string }> = [
   { h: '19h30', t: 'Chegada e Momento de Reflexão', d: 'Um tempo para desacelerar e lembrar das bondades que Deus fez em 2026. Ao entrar, você é convidado a parar por alguns instantes, olhar para trás com gratidão e deixar que a presença de Deus acalme o coração antes da noite.' },
-  { h: '20h', t: 'Jantar', d: 'Uma mesa farta, com tempo para conversar e se conectar com quem está ao seu lado.' },
+  { h: '20h', t: 'Jantar para a família', d: 'Uma mesa farta, com tempo para conversar e se conectar com quem está ao seu lado.' },
   { h: '21h30', t: 'Muro das Bondades', d: 'Em cada mesa, um cartão dourado: “A bondade de Deus na minha vida em 2026 foi…”. Escreva seu testemunho e prenda no muro.' },
   { h: '22h', t: 'Culto da virada', d: 'Louvor e palavra do Pr. Altomir.' },
   { h: '23h35', t: 'Oração da virada', d: 'Luzes apagadas, só a cortina de luz. A igreja ora em pé por saúde, famílias, propósito e portas abertas.' },
   { h: '23h50', t: 'Cortejo de luzes', d: 'Você recebe uma vela de LED e caminha até o campo com a igreja inteira.' },
-  { h: '0h', t: 'Fogos e declaração de 2027', d: 'Todos juntos leem a declaração:',
+  { h: '0h', t: 'Fogos de artifício e declaração de 2027', d: 'Todos juntos leem a declaração:',
     declaracao: 'Viveremos a Sua bondade. Cresceremos para alcançar mais vidas. Avançaremos para o Seu propósito. Daremos a Ele toda a glória. Soli Deo Gloria!' },
   { h: '0h15', t: 'Brinde, abraços e sobremesa', d: 'Brinde sem álcool e tempo para celebrar com a família e os irmãos.' },
 ];
 
-/* a faixa de fotos embaixo do "Você já sabe o que quer para 2027?" */
-const FAIXA = ['virada-louvor', 'virada-oracao', 'virada-kids', 'virada-gente'] as const;
+/* os quatro argumentos dele, na faixa laranja, com um desenho cada */
+const I = { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const ARGUMENTOS = [
+  { t: 'Entrada franca', d: 'É só garantir o lugar', ico: <svg {...I}><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4Z" /><path d="M14 6v12" strokeDasharray="2 2.4" /></svg> },
+  { t: 'Jantar para a família', d: 'Às 20h, mesa farta', ico: <svg {...I}><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10" /><path d="M17 21V3c-2.2 1.2-3 3.6-3 6.5V13h3" /></svg> },
+  { t: 'Fogos de artifício', d: 'À meia-noite, todos juntos', ico: <svg {...I}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8" /><circle cx="12" cy="12" r="1.6" /></svg> },
+  /* "acabar, acabou" presos (espaço inquebrável): no celular a frase
+     quebra em "Quando / acabar, acabou", sem a palavra sozinha no fim */
+  { t: `Só ${VIRADA.capacidade} lugares`, d: 'Quando acabar,\u00a0acabou', ico: <svg {...I}><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" /><path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.7.8 2.8 2.6 3.1 5.2" /></svg> },
+];
+
+/* os cartões do que a noite tem: três fotos da igreja e os fogos desenhados */
+const CARTOES = [
+  { lugar: 'virada-familia', t: 'Jantar para a família', d: 'Às 20h' },
+  { lugar: 'virada-criancas', t: 'Atividades para as crianças', d: 'Durante o jantar' },
+  { lugar: 'virada-culto', t: 'Culto da virada', d: 'Às 22h, louvor e palavra' },
+] as const;
 
 const PARA_QUEM = [
   'Para quem quer começar 2027 com fé, e não só com metas.',
@@ -73,12 +92,12 @@ const PARA_QUEM = [
 ];
 
 const PERGUNTAS = [
-  { q: 'A reserva é gratuita?', r: 'Sim. Basta preencher o cadastro para garantir seu lugar.' },
+  { q: 'A entrada é franca?', r: `Sim, a entrada é franca. A reserva só garante o seu lugar, porque são no máximo ${VIRADA.capacidade} inscritos.` },
   { q: 'Onde será o evento?', r: `${VIRADA.local}, ${VIRADA.bairro}.` },
   { q: 'Quais dados preciso informar para reservar?', r: 'Nome completo, CPF, e-mail e telefone para contato.' },
   { q: 'Preciso ser membro da igreja?', r: 'Não. Membros, famílias e visitantes podem reservar. No formulário, você informa se é membro ou visitante.' },
   { q: 'Crianças podem ir?', r: 'Sim. A noite tem atividades para as crianças durante o jantar, com muita adoração em família.' },
-  { q: 'Quantas pessoas posso reservar?', r: `Até ${MAX_POR_RESERVA} pessoas numa reserva, contando você. Cada pessoa conta nas ${VIRADA.capacidade} vagas.` },
+  { q: 'Quantas pessoas posso reservar?', r: `Até ${MAX_POR_RESERVA} pessoas numa reserva, contando você. Cada pessoa conta nos ${VIRADA.capacidade} lugares.` },
 ];
 
 export default function Virada() {
@@ -96,32 +115,32 @@ export default function Virada() {
         url: `${SITE_IGREJA}/virada`, image: `${SITE_IGREJA}/og-virada.jpg`,
       }} />
 
-      <Heroi id="t-vr" lugar="virada-heroi" longa enfeite={<Faiscas regiao="foto" />}
-             chapeu={<Chapeu forte={VIRADA.nome} resto={`31 de dezembro, ${VIRADA.chegada}`} />}
+      <Heroi id="t-vr" lugar="virada-palco" longa enfeite={<Fogos regiao="ceu" />}
+             chapeu={<><SeloVirada /><Chapeu forte={VIRADA.nome} resto={`31 de dezembro, ${VIRADA.chegada}`} /></>}
              titulo="Um novo ano para ser transformado pela presença de Deus" it="transformado pela presença de Deus"
-             lead={ligaTexto('Entre em 2027 na presença de Deus.')}
-             micro={<>{VIRADA.local}, {VIRADA.bairro}<span className="vr-sep" aria-hidden="true"> · </span><span className="vr-quebra">{`Grátis, só ${VIRADA.capacidade} lugares.`}</span></>}>
-        <Pil href="#reserva" className="vr-ouro">Garantir meu lugar</Pil>
-        <Pil href="#programacao" tom="vidro">Ver a programação</Pil>
+             /* 22/11/2026: a oferta na primeira tela, numa linha só a partir de
+                360px (antes repetia "presença de Deus" do título) */
+             lead={ligaTexto('Jantar para a família, culto e fogos.')}
+             micro={<>{VIRADA.local}, {VIRADA.bairro}<span className="vr-sep" aria-hidden="true"> · </span><span className="vr-quebra">{`Entrada franca, máximo de ${VIRADA.capacidade} inscritos.`}</span></>}>
+        <Pil href="#reserva" className="vr-ouro vr-pulso">Garantir meu lugar <Seta /></Pil>
+        {/* no celular, uma chamada só: a da reserva (a programação vem logo abaixo) */}
+        <Pil href="#programacao" tom="vidro" className="so-largo">Ver a programação</Pil>
       </Heroi>
 
-      {/* O INGRESSO: o cartão claro sobre a noite, com a contagem, o que a noite
-          tem, a reserva grátis e a chamada. As vagas só com número do banco. */}
-      <section id="ingresso" className="s-faixa noite s-grao justa" aria-labelledby="t-vr-ingresso">
-        <div className="s-in">
-          <div className="s-claro s-rev vr-ingresso">
-            <Sede />
-            <Chapeu forte={VIRADA.nome} resto={`Só ${VIRADA.capacidade} lugares`} />
-            <ContagemVirada id="t-vr-ingresso" />
-            <p className="s-lead">{ligaTexto(`31 de dezembro, a partir das ${VIRADA.chegada}.`)}</p>
-            <div className="s-fatos lista vr-fatos">
-              <div className="s-fato"><small>Onde</small><b>{VIRADA.local}</b><p>{VIRADA.bairro}</p></div>
-              <div className="s-fato"><small>A noite</small><b>Jantar e fogos</b><p>Com culto, oração e brinde</p></div>
-              <div className="s-fato"><small>Reserva</small><b>Grátis</b><p>{`Até ${MAX_POR_RESERVA} pessoas por reserva`}</p></div>
-            </div>
-            <div className="s-acoes centro"><Pil href="#reserva" className="vr-ouro">Garantir meu lugar</Pil></div>
-            <VagasVirada />
-          </div>
+      <Letreiro />
+
+      {/* O INGRESSO: a faixa laranja, com o relógio, os inscritos ao vivo (com a
+          118), os quatro argumentos e a chamada */}
+      <section id="ingresso" className="s-faixa vr-faixa-ouro" aria-labelledby="t-vr-ingresso">
+        <div className="s-in vr-ingresso s-rev">
+          <Chapeu forte={VIRADA.nome} resto={`Máximo de ${VIRADA.capacidade} inscritos`} />
+          <ContagemVirada id="t-vr-ingresso" />
+          <p className="s-lead">{ligaTexto(`31 de dezembro, a partir das ${VIRADA.chegada}, no ${VIRADA.local}.`)}</p>
+          <InscritosVirada />
+          <ul className="vr-argumentos">
+            {ARGUMENTOS.map(a => <li key={a.t}>{a.ico}<b>{liga(a.t)}</b><span>{a.d}</span></li>)}
+          </ul>
+          <div className="s-acoes centro"><Pil href="#reserva" tom="preta" className="vr-grande">Garantir meu lugar <Seta /></Pil></div>
         </div>
       </section>
 
@@ -133,10 +152,19 @@ export default function Virada() {
             <p className="s-lead">{ligaTexto('Todo fim de ano a gente faz planos, promessas e pedidos. Mas e se desta vez a virada começasse diante de Deus, e não só diante das metas?')}</p>
             <p className="s-lead">{ligaTexto('Moisés pediu para ver a glória de Deus, e em Cristo nós a vemos. Esta noite é para parar, olhar e entrar em 2027 com o coração em oração.')}</p>
           </div>
-          {/* o que a noite tem, em fotos da igreja: o louvor, a oração, as crianças, a gente */}
-          <div className="vr-fotos s-rev d1">
-            {FAIXA.map(l => <div key={l} className="s-foto v"><Img lugar={l} sizes="(max-width: 759px) 46vw, (max-width: 1199px) 23vw, 280px" /></div>)}
-          </div>
+          {/* o que a noite tem: a família, as crianças, o culto e os fogos */}
+          <ul className="vr-cartoes s-rev d1">
+            {CARTOES.map(c => (
+              <li key={c.lugar} className="vr-cartao">
+                <Img lugar={c.lugar} sizes="(max-width: 759px) 92vw, (max-width: 1199px) 46vw, 560px" />
+                <span className="vr-cartao-t"><b>{liga(c.t)}</b><small>{c.d}</small></span>
+              </li>
+            ))}
+            <li className="vr-cartao fogos">
+              <Fogos regiao="tudo" ritmo={1.2} />
+              <span className="vr-cartao-t"><b>Fogos de artifício</b><small>À meia-noite, com a declaração de 2027</small></span>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -154,6 +182,10 @@ export default function Virada() {
               </li>
             ))}
           </ol>
+          <div className="vr-chamada-meio s-rev">
+            <p className="s-lead">{ligaTexto(`Entrada franca, e são no máximo ${VIRADA.capacidade} inscritos.`)}</p>
+            <div className="s-acoes centro"><Pil href="#reserva" className="vr-ouro">Garantir meu lugar <Seta /></Pil></div>
+          </div>
           <Sede className="base" />
         </div>
       </section>
@@ -177,9 +209,9 @@ export default function Virada() {
       <section id="reserva" className="s-faixa papel vr-reserva" aria-labelledby="t-vr-reserva">
         <div className="s-in">
           <div className="s-cab centro s-rev">
-            <Chapeu forte="Reserva gratuita" resto={`${VIRADA.capacidade} vagas`} />
+            <Chapeu forte="Entrada franca" resto={`Máximo de ${VIRADA.capacidade} inscritos`} />
             <Vozes id="t-vr-reserva" className="s-h2 media" it="lugar">Garanta seu lugar</Vozes>
-            <p className="s-lead">{ligaTexto('Reserve seu lugar nesta noite incrível na presença de Deus. A reserva é gratuita, mas temos vagas limitadas para que possamos receber você com mais conforto e segurança.')}</p>
+            <p className="s-lead">{ligaTexto('Reserve seu lugar nesta noite incrível na presença de Deus. A entrada é franca, mas temos vagas limitadas para que possamos receber você com mais conforto e segurança.')}</p>
           </div>
           <div className="s-rev d1"><ReservaVirada /></div>
         </div>
@@ -193,10 +225,9 @@ export default function Virada() {
 
       <Fecho titulo="Entre em 2027 com o coração em oração" it="em oração" enfeite={<Faiscas densidade={0.7} />}
              lead="Você não precisa ter tudo resolvido para vir. Basta ir com o coração aberto para ver a glória de Deus transformar a sua vida."
-             micro={<>{`Grátis, só ${VIRADA.capacidade} lugares.`} Dúvidas? <a href={whatsDuvida()} target="_blank" rel="noreferrer" data-medir="whatsapp">Fale no WhatsApp</a>.</>}>
-        <Pil href="#reserva" className="vr-ouro">Garantir meu lugar</Pil>
+             micro={<>{`Entrada franca, máximo de ${VIRADA.capacidade} inscritos.`} Dúvidas? <a href={whatsDuvida()} target="_blank" rel="noreferrer" data-medir="whatsapp">Fale no WhatsApp</a>.</>}>
+        <Pil href="#reserva" className="vr-ouro">Garantir meu lugar <Seta /></Pil>
       </Fecho>
-
     </>
   );
 }

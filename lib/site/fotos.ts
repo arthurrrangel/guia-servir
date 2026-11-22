@@ -80,16 +80,17 @@ export const FOTOS = {
     retrato: { arquivo: '/site/ofertar-heroi-p.webp', largura: 800, altura: 1000, alto: true, foco: '50% 38%', tablet: '100% 50%' },
     nota: 'O cálice da ceia na mão (foto 4).' },
   /* 21/11/2026: a Virada 2027 (guiachurch.com/virada), com duas das fotos tratadas que ainda não tinham lugar */
-  'virada-heroi': { arquivo: '/site/virada-heroi-l.webp', largura: 1450, altura: 784, corte: 'H', foco: '50% 35%', alt: 'Uma cantora de olhos fechados e braço erguido, na luz do palco',
-    retrato: { arquivo: '/site/virada-heroi-p.webp', largura: 800, altura: 1000, alto: true, foco: '50% 45%', tablet: '80% 50%' },
-    nota: 'A cantora de braço erguido, em preto e branco (foto 13).' },
   'virada-noite': { arquivo: '/site/virada-noite-v.webp', pequena: '/site/virada-noite-s.webp', largura: 800, altura: 1000, corte: 'V', alt: 'Pessoas da igreja orando juntas, de olhos fechados e mão no peito',
     nota: 'A igreja orando junto (foto 17).' },
-  /* 21/11/2026 (tarde), "mais chamativo": a faixa de fotos da Virada (o que a noite tem: louvor, oração, as crianças, a igreja) */
-  'virada-louvor': { arquivo: '/site/virada-louvor-v.webp', pequena: '/site/virada-louvor-s.webp', largura: 800, altura: 1000, corte: 'V', alt: 'Uma cantora de olhos fechados canta no louvor, na luz azul do palco', nota: 'Foto 30.' },
-  'virada-oracao': { arquivo: '/site/virada-oracao-v.webp', pequena: '/site/virada-oracao-s.webp', largura: 800, altura: 1000, corte: 'V', alt: 'Uma mulher de óculos ora de olhos fechados, com as mãos juntas', nota: 'Foto 27.' },
-  'virada-kids': { arquivo: '/site/virada-kids-v.webp', pequena: '/site/virada-kids-s.webp', largura: 800, altura: 1000, corte: 'V', alt: 'Uma menina sorrindo, sentada na sala das crianças', nota: 'Foto 9.' },
-  'virada-gente': { arquivo: '/site/virada-gente-v.webp', pequena: '/site/virada-gente-s.webp', largura: 800, altura: 1000, corte: 'V', alt: 'Um homem sorrindo no meio da igreja, durante o culto', nota: 'Foto 12.' },
+  /* 22/11/2026, "fotos melhores", "comercialmente agressivo": o herói da Virada passa a ser
+     a cantora de braços abertos na luz do palco (foto 8, em cor), e os cartões do que a
+     noite tem: a família, as crianças, o culto (o quarto cartão, os fogos, é desenhado) */
+  'virada-palco': { arquivo: '/site/virada-palco-l.webp', largura: 1200, altura: 649, corte: 'H', foco: '80% 30%', alt: 'Uma cantora no louvor, de olhos fechados, na luz azul do palco',
+    retrato: { arquivo: '/site/virada-palco-p.webp', largura: 800, altura: 1000, alto: true, foco: '50% 30%', tablet: '70% 40%' },
+    nota: 'No computador, a cantora de braços abertos (foto 8); no celular, a cantora de olhos fechados na luz azul (foto 30): o 4:5 da 8 cortava os braços.' },
+  'virada-familia': { arquivo: '/site/virada-familia-h.webp', pequena: '/site/virada-familia-s.webp', largura: 1500, altura: 1000, corte: 'H', alt: 'Quatro pessoas da igreja sorrindo juntas, na porta da igreja', nota: 'Foto 21.' },
+  'virada-criancas': { arquivo: '/site/virada-criancas-h.webp', pequena: '/site/virada-criancas-s.webp', largura: 1500, altura: 1000, corte: 'H', alt: 'Crianças sorrindo com a voluntária do GUIA Kids, na sala colorida', nota: 'Foto 29.' },
+  'virada-culto': { arquivo: '/site/virada-culto-h.webp', pequena: '/site/virada-culto-s.webp', largura: 1500, altura: 1000, corte: 'H', alt: 'Uma cantora de braços abertos no palco, na luz azul, durante o louvor', nota: 'Foto 8.' },
 
   /* 20/10/2026: os heróis das cinco áreas do Guia Servir (as mesmas fotos do
      herói da LP; Mídia e Livraria vêm das fotos de 12/10, em public/fotos) */

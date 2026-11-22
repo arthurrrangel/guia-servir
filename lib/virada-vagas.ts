@@ -25,6 +25,14 @@ export function lerVagas(): Promise<Vagas | null> {
   return pedido;
 }
 
+/** 22/11/2026, "ir totalizando a quantidade de inscritos": consulta de novo
+ *  (sem o guardado) e avisa quem ouve. O cartão chama a cada meio minuto,
+ *  com a aba à vista. */
+export function atualizarVagas(): Promise<Vagas | null> {
+  pedido = null;
+  return lerVagas().then(v => { if (v) ouvintes.forEach(f => f(v)); return v; });
+}
+
 export function ouvirVagas(f: (v: Vagas) => void): () => void {
   ouvintes.add(f);
   return () => { ouvintes.delete(f); };

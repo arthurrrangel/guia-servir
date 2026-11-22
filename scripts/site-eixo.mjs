@@ -47,7 +47,9 @@ function medir() {
   const nome = (e) => { const c = typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : ''; return e.tagName.toLowerCase() + c; };
   const txt = (s) => (s || '').trim().replace(/\s+/g, ' ').slice(0, 42);
   const raizes = [...document.querySelectorAll('.s main, .s .s-pe')];
-  const fora = (e) => !!e.closest('.leaflet-container, input, select, textarea, option, pre, .s-topo, .s-cortina, .s-busca, [hidden], .s-pular, svg title, .g-form-campo, .s-campo');
+  /* 22/11/2026: o letreiro da Virada (.vr-letreiro) corre de lado de propósito e é
+     ornamento (aria-hidden): não é linha de texto para pôr no eixo */
+  const fora = (e) => !!e.closest('.leaflet-container, input, select, textarea, option, pre, .s-topo, .s-cortina, .s-busca, [hidden], .s-pular, svg title, .g-form-campo, .s-campo, .vr-letreiro');
   /* trilho de deslizar (celular): o cartão fora da janela não está à vista;
      ele é medido quando a pessoa desliza (todos têm o mesmo desenho) */
   const foraDoTrilho = (e) => { const c = e.closest && e.closest('.desliza > *'); if (!c) return false; const r = c.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; };

@@ -13,6 +13,7 @@
 import {
   VIRADA, MAX_POR_RESERVA, conferirReserva, telefoneDe, mascaraCpf, mascaraTelefone, reservaAberta,
   whatsDaReserva, whatsDuvida, whatsListaDeEspera, whatsConvite, contagemDaVirada, fraseDaContagem, relogioDaVirada, fraseDasVagas,
+  inscritosDe, fraseDosInscritos,
 } from '@/lib/virada';
 import { resumoDe, csvDasReservas, nomeDoArquivo } from '@/lib/virada-painel';
 import { ehEvento, paginaPublica, NA_META } from '@/lib/site/medir';
@@ -214,6 +215,11 @@ ok(ehEvento('reserva_virada') && NA_META.reserva_virada.nome === 'CompleteRegist
   ok(fraseDasVagas(143) === 'Restam 143 de 150 lugares', 'vagas: restam X de 150');
   ok(fraseDasVagas(30) === 'Últimos 30 lugares' && fraseDasVagas(1) === 'Último lugar', 'vagas: a urgência a partir de 30');
   ok(/^Esgotado/.test(fraseDasVagas(0)), 'vagas: esgotado');
+  ok(inscritosDe(113) === 37 && inscritosDe(150) === 0 && inscritosDe(0) === 150 && inscritosDe(-3) === 150, 'inscritos: 150 menos o que resta, entre 0 e 150');
+  ok(JSON.stringify(fraseDosInscritos(113)) === JSON.stringify({ forte: '37 inscritos', resto: 'restam 113 lugares' }), 'a frase dos inscritos', JSON.stringify(fraseDosInscritos(113)));
+  ok(fraseDosInscritos(149).forte === '1 inscrito' && fraseDosInscritos(1).resto === 'resta 1 lugar', 'singular: 1 inscrito, resta 1 lugar');
+  ok(fraseDosInscritos(150).forte === 'Inscrições abertas', 'ninguém ainda: inscrições abertas (nada de "0 inscritos")');
+  ok(fraseDosInscritos(0).forte === 'Esgotado', 'cheio: esgotado');
   const conv = decodeURIComponent(whatsConvite().split('?text=')[1] || '');
   ok(/^https:\/\/wa\.me\/\?text=/.test(whatsConvite()) && conv.includes('https://guiachurch.com/virada') && conv.includes('grátis'),
     'o convite: o WhatsApp da pessoa, sem número, com o link da página', conv);
