@@ -138,7 +138,18 @@ export default function Fogos({ regiao = 'tudo', ritmo = 1 }: { regiao?: 'ceu' |
       });
       raf = requestAnimationFrame(quadro);
     };
-    const anda = () => { if (!parado && comecou && visivel && !document.hidden && !raf) raf = requestAnimationFrame(quadro); };
+    /* ao entrar na tela, um estouro na hora (22/11/2026: no ar, o cartão dos
+       fogos aparecia escuro e vazio até o primeiro foguete subir) */
+    const abre = () => {
+      if (pontos.length || foguetes.length || !w || !h) return;
+      const a = ceu();
+      estoura((a.x0 + Math.random() * (a.x1 - a.x0)) * w, (a.y0 + Math.random() * (a.y1 - a.y0)) * h, cor(), celular.matches ? 34 : 52);
+    };
+    const anda = () => {
+      if (parado || !comecou || !visivel || document.hidden || raf) return;
+      abre();
+      raf = requestAnimationFrame(quadro);
+    };
 
     const io = new IntersectionObserver(es => { visivel = es.some(e => e.isIntersecting); anda(); }, { rootMargin: '60px' });
     io.observe(cv);
