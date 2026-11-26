@@ -23,6 +23,8 @@ import OrdemDoCulto from '@/components/escalas/OrdemDoCulto';
 import DressCodeDoDia from '@/components/escalas/DressCodeDoDia';
 import { temDressCode } from '@/lib/dress-code';
 import ChamarParaCobrir from '@/components/escalas/ChamarParaCobrir';
+import CultosExtras from '@/components/escalas/CultosExtras';
+import { ehDiaDeCulto } from '@/lib/culto-extra';
 import ChegadaDoDia from '@/components/escalas/ChegadaDoDia';
 import ComoFoiDoDia from '@/components/escalas/ComoFoiDoDia';
 import ImprimirMes from '@/components/escalas/ImprimirMes';
@@ -864,6 +866,10 @@ function Escala() {
             </Secao>
           )}
 
+          {/* 119 · o culto a mais num dia que já tem culto (o Culto das Mulheres
+              no sábado do Follow): escala própria, fora da lista dos dias */}
+          <CultosExtras />
+
           {/* ---------------------------------------------------- o que passou
               Recolhido. É referência: o líder vem aqui para registrar um furo
               ou conferir o que aconteceu, não para trabalhar. */}
@@ -911,7 +917,9 @@ function Escala() {
                 Para o que não é domingo nem Follow: um GUIA Empreendedor, um ensaio,
                 uma conferência. Depois de criado ele aparece na lista com os outros
                 dias, e o sorteio respeita quem avisou que não pode e quem já serviu
-                demais no mês.
+                demais no mês. Num domingo ou sábado de Follow, informe a hora: vira
+                um culto a mais naquele dia, com escala própria, e o culto do dia
+                não muda.
               </p>
               <label className="es-campo es-curto">
                 <span>O que é</span>
@@ -926,7 +934,7 @@ function Escala() {
               <label className="es-campo es-data">
                 <span>Hora</span>
                 <input className="es-ctl" type="time" value={evHora} onChange={e => setEvHora(e.target.value)} />
-                <small>Opcional.</small>
+                <small>Opcional. Em domingo e sábado, obrigatória.</small>
               </label>
               {/* BOTÃO CINZA QUE NÃO DIZ O QUE FALTA É UM BECO.
 
@@ -946,6 +954,9 @@ function Escala() {
                 const falta = [
                   evNome.trim().length < 2 ? 'o nome' : null,
                   !evData ? 'o dia' : null,
+                  /* 119 · domingo e sábado já têm culto: o evento nesses dias é
+                     um culto a mais, e é a hora que o separa do culto do dia */
+                  evData && ehDiaDeCulto(evData) && !evHora ? 'a hora (esse dia já tem culto)' : null,
                 ].filter(Boolean);
                 return (
                   <div className="es-linha">

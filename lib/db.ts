@@ -14,6 +14,7 @@ import type { PedidoNaTela, RoboNaTela } from './robo-pedidos';
 import { type DressCode, type RascunhoDoDress, ARMARIO as ARMARIO_DO_DRESS, caminhoNovoDaImagem, lerDressCode, uuidV4 } from './dress-code';
 import { planoDeMover, type LinhaDaVaga, type PedidoDeMover } from './mover';
 import { montarEstado, paraSalvarDia, linhasDaEquipe, DIAS_DE_HISTORICO } from './ponte';
+import { ehDiaDeCulto } from './culto-extra';
 import { planoDoDia, planoDoPlantao, type SlotDesejado, type LinhaAtual } from './escala-diff';
 
 /* Ponte entre o banco e o objeto de estado que o motor entende.
@@ -87,12 +88,22 @@ export async function salvarDia(S: Estado, data: string, equipeId: string) {
      próximo defeito difícil, e não porque resolva algo hoje. Dizer qual das
      duas coisas é a verdadeira custa duas linhas e evita que o próximo leitor
      construa em cima de uma garantia que não existe. */
-  const candidatas = () => s.from('cultos').select('id,evento,equipe_id')
+  const candidatas = () => s.from('cultos').select('id,evento,equipe_id,inicio')
     .eq('data', p.p_data)
     .or(`equipe_id.is.null,equipe_id.eq.${equipeId}`)
     .order('id');
+  /* 119 · num dia de culto (domingo, sábado de Follow), o evento desta
+     equipe COM HORA é um culto EXTRA, com escala própria (lib/culto-extra.ts):
+     o dia grava no culto regular. Evento antigo sem hora num sábado (de antes
+     da 98, sem regular ao lado) continua sendo o dia. Fora deles, a regra de
+     sempre. */
+  const diaDeCulto = ehDiaDeCulto(p.p_data);
   const escolher = (linhas: any[] | null) => {
     const l = linhas || [];
+    if (diaDeCulto) {
+      return (l.find(c => !c.evento)
+        || l.find(c => c.evento && c.equipe_id === equipeId && !c.inicio))?.id as string | undefined;
+    }
     return (l.find(c => c.evento && c.equipe_id === equipeId) || l.find(c => !c.evento))?.id as string | undefined;
   };
 
@@ -396,6 +407,51 @@ export async function criarEvento(
      chegar como recado e não como stack. `aviseHumano` sabe traduzir. */
   if (!r?.ok) throw new Error(r?.erro || 'EVENTO_NAO_CRIADO');
   return r as { ok: true; id: string; data: string; nome: string };
+}
+
+/* =============================================================================
+   119 · O CULTO EXTRA (lib/culto-extra.ts): posto a posto, pelo id do culto.
+
+   Não passa por `salvarDia`, que é do dia por data e reescreve o dia inteiro
+   por diferença. Aqui cada toque grava uma linha só, no culto certo:
+   · pessoa nova no posto: a linha entra (ou troca de pessoa) "falta
+     confirmar", fixa (o extra não tem sorteio);
+   · a mesma pessoa de novo: nada muda (a situação fica como está);
+   · ninguém: a linha sai.
+   As regras do banco valem igual: só quem lidera o ministério (RLS de
+   `escalacoes`), a mesma pessoa em dois postos simultâneos do MESMO culto é
+   recusada (`tg_conflito`, por culto) e quem avisou que não pode na data
+   também (`fn_indisponivel`).
+   ============================================================================= */
+export async function salvarPostoDoExtra(cultoId: string, funcaoId: string, voluntarioId: string | null) {
+  const s = sb()!;
+  if (!voluntarioId) {
+    const { error } = await s.from('escalacoes').delete().eq('culto_id', cultoId).eq('funcao_id', funcaoId);
+    if (error) throw error;
+    return;
+  }
+  const { data: atual, error: e1 } = await s.from('escalacoes').select('id,voluntario_id')
+    .eq('culto_id', cultoId).eq('funcao_id', funcaoId).maybeSingle();
+  if (e1) throw e1;
+  if (atual?.voluntario_id === voluntarioId) return;
+  if (atual?.id) {
+    const { error } = await s.from('escalacoes')
+      .update({ voluntario_id: voluntarioId, status: 'pendente', respondido_em: null, fixo: true })
+      .eq('id', atual.id);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await s.from('escalacoes').insert({
+    culto_id: cultoId, funcao_id: funcaoId, voluntario_id: voluntarioId,
+    status: 'pendente', fixo: true, primeira_vez: false,
+  });
+  if (error) throw error;
+}
+
+export async function salvarRecadoDoExtra(cultoId: string, equipeId: string, obs: string) {
+  const { error } = await sb()!.from('culto_obs')
+    .upsert({ culto_id: cultoId, equipe_id: equipeId, obs }, { onConflict: 'culto_id,equipe_id' });
+  if (error) throw error;
 }
 
 export async function apagarEvento(cultoId: string) {

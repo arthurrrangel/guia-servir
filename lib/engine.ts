@@ -414,6 +414,12 @@ export type Dia = {
      orientações e as imagens de inspiração. Vai na mensagem do grupo. */
   dressCode?: DressCode;
 };
+/* 119 · O CULTO EXTRA NO DIA QUE JÁ TEM CULTO (26/11/2026). Um evento deste
+   ministério num domingo ou num sábado de Follow, com hora própria (o Culto
+   das Mulheres, sábado às 10h, no dia do Follow às 19h). Mora FORA de
+   `escalas`, que é um dia por data: dentro dela, ele engolia o culto do dia
+   (ver `lib/culto-extra.ts`). */
+export type CultoExtra = Dia & { cultoId: string; data: string; evento: string };
 export type Config = {
   limitePadrao: number; janelaCarga: number; plantaoQtd: number;
   prazoConfirmacao: string; saudacao: string; rodape: string;
@@ -719,6 +725,9 @@ export type Estado = {
   temAcesso?: boolean;
   funcoes: Funcao[]; voluntarios: Voluntario[];
   escalas: Record<string, Dia>; config: Config;
+  /* 119 · os cultos extras deste ministério (ver `CultoExtra`), em ordem de
+     data e hora. Ausente = nenhum, como sempre foi. */
+  extras?: CultoExtra[];
   /* nome do ministério dono deste estado — usado nos textos que o voluntário lê */
   equipe?: string;
   /* o que o banco já sabe guardar além do de sempre. `convidados`: a 108

@@ -5,7 +5,7 @@
    tenta importar `Estado` como valor em tempo de execução e o módulo nem
    carrega — foi o que impediu de testar este arquivo. */
 import { CONFIG_PADRAO, estadoVazio, garantirDia, lerDressCode, linksDoRepertorio, ordemDoBanco, textoDeConvidadoValido } from './engine';
-import type { Estado, Nivel, Repertorio, Status } from './engine';
+import type { CultoExtra, Estado, Nivel, Repertorio, Status } from './engine';
 
 /* =============================================================================
    AS LINHAS DO BANCO, COM TIPO — 20/09/2026.
@@ -205,7 +205,25 @@ export function montarEstado(l: LinhasDoBanco): Estado {
      equipe são as escalações, os plantões e o recado. Materializar um dia só
      porque outro ministério montou nele fazia o app mostrar "7 funções sem
      ninguém" e sumir com o botão "Montar a escala deste mês". */
-  const dataDoCulto = new Map<string, string>((l.cultos || []).map(c => [c.id, c.data]));
+  /* 119 · O CULTO EXTRA NÃO ENTRA NO DIA. Evento deste ministério com hora
+     num dia de culto (domingo ou sábado de Follow) é um culto a mais:
+     ele vai para `S.extras`, lá embaixo, e some de todas as contas por data
+     (o culto do dia, os postos, o plantão e o recado). Sem isto, a regra
+     "evento da própria equipe ganha" (61, 82b) trocava o Follow pelo Culto
+     das Mulheres na tela, no salvar e no robô. Ver lib/culto-extra.ts. */
+  /* COM HORA: é a hora que separa o extra do culto do dia (a 119 exige hora
+     para evento em domingo e sábado). Evento antigo sem hora num sábado (de
+     antes da 98) continua no dia, como sempre foi. */
+  const ehDiaDeCulto = (data: string) => {
+    /* o mesmo que `ehDiaDeCulto` de lib/culto-extra.ts, repetido aqui de
+       propósito: a ponte não ganha import novo, porque scripts/engine.test.mjs
+       a carrega no node puro, reescrevendo só o import de './engine' */
+    const w = new Date(Date.parse(`${data}T00:00:00Z`)).getUTCDay();
+    return w === 0 || w === 6;
+  };
+  const idsExtras = new Set((l.cultos || []).filter(c => !!c.evento && !!c.inicio && ehDiaDeCulto(c.data)).map(c => c.id));
+  const cultosDoDia = (l.cultos || []).filter(c => !idsExtras.has(c.id));
+  const dataDoCulto = new Map<string, string>(cultosDoDia.map(c => [c.id, c.data]));
   /* O QUARTO LADO DA MESMA REGRA — 20/09/2026, reauditoria.
 
      `idDoCulto` chaveia por DATA, e uma data pode ter DUAS linhas nesta
@@ -235,7 +253,7 @@ export function montarEstado(l: LinhasDoBanco): Estado {
      falhar sempre é mais fácil de perceber que falhar às vezes. Mas é uma
      piora real naquele estado, e ela não pode ficar sem estar escrita. */
   const idDoCulto = new Map<string, string>();
-  for (const c of l.cultos || []) {
+  for (const c of cultosDoDia) {
     if (!idDoCulto.has(c.data) || c.evento) idDoCulto.set(c.data, c.id);
   }
   const abrir = (data: string) => {
@@ -258,7 +276,7 @@ export function montarEstado(l: LinhasDoBanco): Estado {
      não aparecesse, o líder cadastraria o GUIA Empreendedor e não veria
      nada. O dia vazio COM nome é justamente o que ele precisa ver para
      tocar "montar". */
-  for (const c of l.cultos || []) {
+  for (const c of cultosDoDia) {
     if (!c.evento) continue;
     const d = abrir(c.data);
     d.evento = c.evento;
@@ -395,6 +413,29 @@ export function montarEstado(l: LinhasDoBanco): Estado {
       d.relatadoEm = r.relatado_em || null;
       d.relatadoPor = r.relatado_por || null;
     }
+  }
+  /* 119 · os cultos extras, com as escalações e o recado DELES (só os deles:
+     o culto do dia já ficou com os seus lá em cima) */
+  const extras = (l.cultos || []).filter(c => idsExtras.has(c.id));
+  if (extras.length) {
+    const lista: CultoExtra[] = extras.map(c => ({
+      cultoId: c.id, data: c.data, evento: c.evento as string, inicio: c.inicio || null,
+      slots: {}, plantao: [], obs: '',
+    }));
+    lista.sort((a, b) => `${a.data} ${a.inicio || ''}`.localeCompare(`${b.data} ${b.inicio || ''}`));
+    const porId = new Map(lista.map(x => [x.cultoId, x]));
+    for (const e of l.escalacoes || []) {
+      const x = porId.get(e.culto_id); const fn = nomeFuncao.get(e.funcao_id);
+      if (!x || !fn) continue;
+      x.slots[fn] = { vid: e.voluntario_id, status: e.status as Status, fixo: e.fixo,
+        primeiraVez: !!e.primeira_vez, respondidoEm: e.respondido_em || null,
+        escaladoEm: e.escalado_em || null, vidNoBanco: e.voluntario_id };
+    }
+    for (const r of l.recados || []) {
+      const x = porId.get(r.culto_id);
+      if (x && (r.obs || '').trim()) x.obs = r.obs;
+    }
+    S.extras = lista;
   }
   return S;
 }

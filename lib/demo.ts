@@ -188,6 +188,22 @@ export function estadoDemo(variante = ''): Estado {
       dia.plantao = [];
     }
   }
+  /* 26/11/2026 · `?demo=extra`: o culto a mais no primeiro sábado que vem
+     (o Culto das Mulheres às 10h, no dia do Follow), com FOTO e FILMAGEM
+     preenchidos, um confirmado, e o recado. O Follow do dia fica como está. */
+  if (variante === 'extra') {
+    const sab = porVir.find(d => tipoDoDia(d) === 'follow');
+    if (sab) {
+      S.extras = [{
+        cultoId: 'x' + sab, data: sab, evento: 'Culto das Mulheres', inicio: '10:00',
+        slots: {
+          FOTO: { vid: S.voluntarios[6].id, status: 'pendente', fixo: true },
+          FILMAGEM: { vid: S.voluntarios[8].id, status: 'confirmado', fixo: true },
+        },
+        plantao: [], obs: 'Chegada até 9h.',
+      }];
+    }
+  }
   return S;
 }
 

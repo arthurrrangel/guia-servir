@@ -22,7 +22,12 @@ import { montarEstado } from '../lib/ponte.ts'
 let ok = 0
 const caso = (nome, fn) => { fn(); ok++; console.log('  ok ' + nome) }
 
-const DIA = '2026-10-04'
+/* 119 · NUMA QUARTA. A data era um domingo (04/10), e em 26/11/2026 o
+   domingo e o sábado passaram a ter outra regra: lá, o evento COM HORA é um
+   culto a mais e não disputa o dia (scripts/culto-extra.test.mjs). O caso
+   deste arquivo é o de qualquer outro dia, onde as duas linhas brigam pelo
+   mesmo dia, e a regra dele não mudou. */
+const DIA = '2026-10-07'
 const base = (escalacoes, plantoes = [], recados = []) => ({
   equipe: 'Louvor',
   config: { dados: {} },
