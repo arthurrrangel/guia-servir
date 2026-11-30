@@ -14,6 +14,11 @@
        CPF, saúde, telefone, link pessoal e comprovante nem chegam aqui: a
        função do balanço não os manda (a conferência da 120 prova isso).
    As contas moram em lib/followcamp-balanco.ts, com teste.
+
+   30/11/2026: "Baixar Excel" (o Arthur: "fazer excel com todas as
+   informações") monta no navegador um .xlsx com o resumo, cada campista, os
+   pagamentos e o mês a mês, com os mesmos dados e as mesmas contas desta
+   tela (lib/followcamp-balanco-planilha.ts).
    ============================================================================= */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '@/lib/supabase';
@@ -64,6 +69,8 @@ export default function Balanco() {
   const [recado, setRecado] = useState<{ tom: 'ok' | 'erro'; texto: string } | null>(null);
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [baixando, setBaixando] = useState(false);
+  const [erroExcel, setErroExcel] = useState('');
   const pedido = useRef(0);
 
   useEffect(() => {
@@ -142,6 +149,28 @@ export default function Balanco() {
     setRecado(error
       ? { tom: 'erro', texto: aviseHumano(error, 'mandar o link') }
       : { tom: 'ok', texto: `${sug ? `Corrigi o endereço para ${sug}. ` : ''}Pronto: mandamos um link para ${alvo}. Abra o e-mail (olhe também o spam ou "Outros") e toque no link. Ele vale por uma hora e serve uma vez só.` });
+  }
+
+  /* 30/11/2026: o Excel com tudo o que o balanço mostra. Monta aqui mesmo,
+     com os dados da tela (lib/followcamp-balanco-planilha.ts); a planilha só
+     carrega quando alguém pede */
+  async function baixarExcel(d: DadosDoBalanco) {
+    setBaixando(true); setErroExcel('');
+    try {
+      const [{ planilhaDoBalanco, nomeDoExcelDoBalanco }, { TIPO_XLSX }] = await Promise.all([
+        import('@/lib/followcamp-balanco-planilha'), import('@/lib/xlsx'),
+      ]);
+      const bytes = planilhaDoBalanco(d);
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: TIPO_XLSX }));
+      const a = document.createElement('a');
+      a.href = url; a.download = nomeDoExcelDoBalanco(new Date(d.agora));
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (e) {
+      setErroExcel(aviseHumano(e, 'montar o Excel'));
+    } finally {
+      setBaixando(false);
+    }
   }
 
   async function sair() {
@@ -269,6 +298,12 @@ export default function Balanco() {
               ({reais(t.fora.recebido)} recebidos{t.fora.aConferir ? `, ${reais(t.fora.aConferir)} a conferir` : ''}).
             </p>
           )}
+          <div className={s.acoes}>
+            <button type="button" className={`${s.btn} ${s.claro}`} disabled={baixando} onClick={() => void baixarExcel(dados)}>
+              {baixando ? 'Montando o Excel…' : 'Baixar Excel'}
+            </button>
+          </div>
+          {erroExcel && <p className={s.erro} role="alert">{erroExcel}</p>}
         </section>
 
         {/* 2 · cada campista */}

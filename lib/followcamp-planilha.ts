@@ -30,43 +30,43 @@ import { contatoDe } from './followcamp-cobranca';
 import { codigoLegivel } from './followcamp';
 import { PRAZO_DO_CARNE, diaMes } from './followcamp-carne';
 
-const PRETO = '252525';
-const MUDO = '6B6B6B';
-const FIO = 'E2E2E2';
-const FAIXA = 'F7F7F8';
-const BRANCO = 'FFFFFF';
-type Tom = 'ok' | 'warn' | 'bad' | 'info' | 'neutro';
-const TOM: Record<Tom, { cor: string; fundo: string }> = {
+export const PRETO = '252525';
+export const MUDO = '6B6B6B';
+export const FIO = 'E2E2E2';
+export const FAIXA = 'F7F7F8';
+export const BRANCO = 'FFFFFF';
+export type Tom = 'ok' | 'warn' | 'bad' | 'info' | 'neutro';
+export const TOM: Record<Tom, { cor: string; fundo: string }> = {
   ok: { cor: '0A6B3F', fundo: 'DCEFE4' },
   warn: { cor: '7A5005', fundo: 'FCEBCB' },
   bad: { cor: 'A82E24', fundo: 'F8DEDB' },
   info: { cor: '1B53AD', fundo: 'DFE8F7' },
   neutro: { cor: '4A4A4A', fundo: 'EDEDED' },
 };
-const MOEDA = '"R$ "#,##0.00';
-const DATA = 'dd/mm/yyyy';
-const INTEIRO = '0';
+export const MOEDA = '"R$ "#,##0.00';
+export const DATA = 'dd/mm/yyyy';
+export const INTEIRO = '0';
 
-const TITULO: Estilo = { negrito: true, tamanho: 18, cor: PRETO };
-const SUBTITULO: Estilo = { tamanho: 10, cor: MUDO };
-const NOTA: Estilo = { italico: true, tamanho: 9, cor: MUDO, quebrar: true, vertical: 'topo' };
-const SECAO: Estilo = { negrito: true, tamanho: 11, cor: PRETO, bordaBaixo: PRETO };
-const CAB: Estilo = { negrito: true, cor: BRANCO, fundo: PRETO };
+export const TITULO: Estilo = { negrito: true, tamanho: 18, cor: PRETO };
+export const SUBTITULO: Estilo = { tamanho: 10, cor: MUDO };
+export const NOTA: Estilo = { italico: true, tamanho: 9, cor: MUDO, quebrar: true, vertical: 'topo' };
+export const SECAO: Estilo = { negrito: true, tamanho: 11, cor: PRETO, bordaBaixo: PRETO };
+export const CAB: Estilo = { negrito: true, cor: BRANCO, fundo: PRETO };
 
-const reaisDe = (centavos: number) => Math.round(centavos) / 100;
+export const reaisDe = (centavos: number) => Math.round(centavos) / 100;
 const letra = (i: number) => ref(i, 0).replace(/\d+$/, '');
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
-const porcento = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString('pt-BR')}%`;
+export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+export const porcento = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString('pt-BR')}%`;
 
 /** As partes da data e hora em Brasília. */
-function emBrasilia(d: Date) {
+export function emBrasilia(d: Date) {
   const p = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(d);
   const v = (t: string) => Number(p.find(x => x.type === t)?.value ?? 0);
   return { ano: v('year'), mes: v('month'), dia: v('day'), hora: v('hour'), minuto: v('minute') };
 }
-const dois = (n: number) => String(n).padStart(2, '0');
+export const dois = (n: number) => String(n).padStart(2, '0');
 
 /** 'AAAA-MM-DD' (ou um instante com fuso) → o número de data do Excel, no dia de Brasília. */
 export function dataDoExcel(s: string | null | undefined): number | null {
@@ -82,18 +82,18 @@ export function dataDoExcel(s: string | null | undefined): number | null {
 
 /** Linha da tabela: faixa alternada e fio embaixo. */
 /* o recuo só aparece com o lado dito: no alinhamento "geral" o Excel o ignora */
-const linhaDe = (i: number, e: Estilo = {}): Estilo => ({ bordaBaixo: FIO, recuo: 1, alinhar: 'esquerda', ...(i % 2 ? { fundo: FAIXA } : {}), ...e });
-const comTom = (base: Estilo, t: Tom): Estilo => ({ ...base, negrito: true, cor: TOM[t].cor, fundo: TOM[t].fundo, alinhar: 'centro' });
+export const linhaDe = (i: number, e: Estilo = {}): Estilo => ({ bordaBaixo: FIO, recuo: 1, alinhar: 'esquerda', ...(i % 2 ? { fundo: FAIXA } : {}), ...e });
+export const comTom = (base: Estilo, t: Tom): Estilo => ({ ...base, negrito: true, cor: TOM[t].cor, fundo: TOM[t].fundo, alinhar: 'centro' });
 
 /** Largura da coluna pelo texto mais comprido dela (o nome inteiro sempre
  *  aparece: um nome de 35 letras cortava na largura fixa de 32), com piso e teto. */
-function larguraPara(textos: readonly string[], minimo: number, maximo: number, negrito = false): number {
+export function larguraPara(textos: readonly string[], minimo: number, maximo: number, negrito = false): number {
   const maior = Math.max(0, ...textos.map(t => t.length));
   return Math.min(maximo, Math.max(minimo, Math.ceil(maior * (negrito ? 1.12 : 1.02)) + 3));
 }
 
 /** Altura da linha para um texto que quebra numa coluna de `largura` caracteres. */
-function alturaPara(texto: string, largura: number, minimo = 20): number {
+export function alturaPara(texto: string, largura: number, minimo = 20): number {
   const porLinha = Math.max(10, Math.floor(largura * 1.15));
   const linhas = texto.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / porLinha)), 0);
   return Math.max(minimo, linhas * 12.5 + 7);
@@ -245,7 +245,7 @@ function abaPagamentos(pagamentos: readonly PagamentoBanco[], geradoEm: string):
   };
 }
 
-function reaisFmt(centavos: number): string {
+export function reaisFmt(centavos: number): string {
   return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }).replace(/\u00a0/g, ' ');
 }
 

@@ -19,7 +19,7 @@
    no recebido até alguém achar o dinheiro na Stone. As contas moram em
    lib/followcamp-painel.ts, com teste.
    ============================================================================= */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useEu } from '@/components/demandas/Casca';
 import { Aviso, Cabecalho, Campo, Esqueleto, Kpi, Kpis, Opcoes, Pill, Secao, Subabas, Vazio, useEstreito } from '@/components/demandas/Ui';
 import {
@@ -38,6 +38,7 @@ import { contatoDe, linkDoWhats, linkPessoal, mensagemDeCobranca, numeroWhats } 
 import { planilhaDePagamentos } from '@/lib/followcamp-planilha';
 import { TIPO_XLSX } from '@/lib/xlsx';
 import { sugerirEmail } from '@/lib/email';
+import type { Conferencia, LinhaDoExtrato } from '@/lib/followcamp-extrato';
 import s from './painel.module.css';
 
 /* 29/10/2026: o cartão por link morreu sem ninguém saber, e a mensagem do
@@ -268,6 +269,7 @@ export default function Painel() {
 
           {aba === 'conferir' ? (
             <>
+              <ConferirComExtrato recarregar={carregar} />
               <Secao titulo="Avisos de pagamento" n={aConferir.length} destaque
                 sub="Quem pagou e avisou pelo site. Ache na Stone pelo valor, pelo nome de quem pagou e pelo horário (Pix direto: extrato da conta; link: vendas do link de pagamento). Achou: toque em Conferi.">
                 {aConferir.length === 0 ? <Vazio titulo="Nada esperando conferência" tom="bom" /> : (
@@ -869,6 +871,180 @@ function PixSemAviso({ fichas, indo, fazer }: { fichas: readonly FichaBanco[]; i
           ))}
         </ul>
       )}
+    </Secao>
+  );
+}
+
+/* ---------------------------------------------- o extrato da Stone ---
+   30/11/2026. O Arthur: "vai marcando agendamento pra ir revendo os
+   pagamentos e atualizando". Escolha o extrato exportado da Stone (.xlsx) e
+   o painel cruza com os avisos aqui mesmo, no navegador
+   (lib/followcamp-extrato.ts, com a regra da conferência à mão de 30/11).
+   Só "Batem 100%" tem botão; o resto é para olhar. Antes de confirmar, o
+   painel relê o banco e refaz a conta: o que mudou nesse meio tempo não é
+   lançado. A revisão agendada usa este mesmo lugar. */
+const quandoTxt = (q: string) => `${q.slice(8, 10)}/${q.slice(5, 7)} ${q.slice(11, 16)}`;
+const minutosTxt = (m: number) => (Math.abs(m) < 60 ? `${Math.abs(m)} min` : `${Math.round(Math.abs(m) / 6) / 10} h`.replace('.', ','));
+
+function ConferirComExtrato({ recarregar }: { recarregar: () => Promise<void> }) {
+  const [extrato, setExtrato] = useState<LinhaDoExtrato[] | null>(null);
+  const [res, setRes] = useState<Conferencia | null>(null);
+  const [ignorados, setIgnorados] = useState<string[]>([]);
+  const [lendo, setLendo] = useState(false);
+  const [indo, setIndo] = useState(false);
+  const [falha, setFalha] = useState('');
+  const [feito, setFeito] = useState('');
+  const campo = useRef<HTMLInputElement>(null);
+
+  /* a conta, sempre com o banco de agora */
+  async function contar(linhas: LinhaDoExtrato[]): Promise<Conferencia | null> {
+    const [x, p, g] = await Promise.all([import('@/lib/followcamp-extrato'), lerPainel(), lerPixGerados()]);
+    if (!p.ok) { setFalha(recado(p, 'ler o painel')); return null; }
+    return x.conferir(linhas, p.fichas || [], p.pagamentos || [], g.ok ? g.gerados || [] : []);
+  }
+
+  async function ler(lista: FileList | null) {
+    if (!lista?.length) return;
+    setLendo(true); setFalha(''); setFeito(''); setRes(null); setExtrato(null);
+    try {
+      const x = await import('@/lib/followcamp-extrato');
+      const partes: LinhaDoExtrato[][] = [];
+      const nao: string[] = [];
+      for (const f of Array.from(lista)) {
+        try {
+          const l = x.linhasDaStone(await x.lerXlsx(new Uint8Array(await f.arrayBuffer()), x.inflarNoNavegador));
+          if (l) partes.push(l); else nao.push(f.name);
+        } catch { nao.push(f.name); }
+      }
+      setIgnorados(nao);
+      if (!partes.length) { setFalha('Este arquivo não é o extrato da Stone. Na Stone: Extrato, exportar em Excel (.xlsx).'); return; }
+      const junto = x.juntarExtratos(partes);
+      setExtrato(junto);
+      setRes(await contar(junto));
+    } catch {
+      setFalha('Não consegui ler o extrato. Exporte de novo na Stone e tente outra vez.');
+    } finally {
+      setLendo(false);
+      if (campo.current) campo.current.value = '';
+    }
+  }
+
+  async function confirmar() {
+    if (!extrato || indo) return;
+    setIndo(true); setFalha(''); setFeito('');
+    try {
+      const agora = await contar(extrato);
+      if (!agora) return;
+      let feitos = 0;
+      const nao: string[] = [];
+      for (const c of agora.confirmar) {
+        const r = await ajustarPagamento(c.pagamento.id, { conferido: true, observacao: c.observacao });
+        if (r.ok) feitos++; else nao.push(c.pagamento.campista);
+      }
+      await recarregar();
+      setRes(await contar(extrato));
+      setFeito(feitos ? `${plural(feitos, 'pagamento conferido', 'pagamentos conferidos')} pelo extrato.` : 'Nada para confirmar: o painel mudou depois que o extrato foi lido.');
+      if (nao.length) setFalha(`Não consegui conferir: ${nao.join(', ')}. Tente de novo.`);
+    } finally {
+      setIndo(false);
+    }
+  }
+
+  const r = res;
+  const valor = (v: number | string) => reais(centavos(Number(v)));
+  return (
+    <Secao titulo="Conferir com o extrato da Stone"
+      sub="Exporte o extrato da conta na Stone em Excel (.xlsx) e escolha o arquivo aqui. O painel cruza com os avisos: só o que bate 100% (aviso do site com código, o mesmo valor, o nome da ficha e o mesmo minuto) pode ser confirmado. O resto fica para você olhar. Nada é lançado sem você tocar em Confirmar.">
+      <div className={s.extrato}>
+        <label className={`dm-btn ${s.arquivo}`} aria-disabled={lendo || indo || undefined}>
+          {lendo ? 'Lendo o extrato…' : 'Escolher o extrato (.xlsx)'}
+          <input ref={campo} className="dm-so-leitor" type="file" multiple disabled={lendo || indo}
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={e => void ler(e.target.files)} />
+        </label>
+        {falha ? <Aviso tom="bad">{falha}</Aviso> : null}
+        {feito ? <Aviso tom="ok">{feito}</Aviso> : null}
+        {r ? (
+          <>
+            <p className={s.mudo}>
+              {r.extrato.de && r.extrato.ate ? `Extrato de ${quandoTxt(r.extrato.de)} a ${quandoTxt(r.extrato.ate)}` : 'Extrato sem lançamentos'}
+              {` · ${plural(r.extrato.pix, 'Pix recebido', 'Pix recebidos')}`}
+              {ignorados.length ? ` · ignorei ${ignorados.join(', ')}: não é extrato da Stone` : ''}
+            </p>
+
+            <h3 className={s.extratoTitulo}>Batem 100% <span className={s.mudo}>· {r.confirmar.length}</span></h3>
+            {r.confirmar.length ? (
+              <>
+                <ul className={s.pagsDaFicha} aria-label="Avisos que batem 100% com o extrato">
+                  {r.confirmar.map(c => (
+                    <li key={c.pagamento.id}>
+                      <b>{c.pagamento.campista}</b> · {valor(c.pagamento.valor)} · aviso em {quandoGerado(c.pagamento.criado_em)}
+                      <span className={s.mudo}> · {c.texto}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="dm-linha">
+                  <button type="button" className="dm-btn dm-pri" disabled={indo} onClick={() => void confirmar()}>
+                    {indo ? 'Conferindo…' : r.confirmar.length === 1 ? 'Confirmar este pagamento' : `Confirmar os ${r.confirmar.length} pagamentos`}
+                  </button>
+                </div>
+              </>
+            ) : <p className={s.mudo}>Nenhum aviso bate 100% com este extrato.</p>}
+
+            {r.olhar.length ? (
+              <>
+                <h3 className={s.extratoTitulo}>Para você olhar <span className={s.mudo}>· {r.olhar.length}</span></h3>
+                <ul className={s.pagsDaFicha} aria-label="Avisos para olhar">
+                  {r.olhar.map(o => (
+                    <li key={o.pagamento.id}>
+                      <b>{o.pagamento.campista}</b> · {valor(o.pagamento.valor)} · aviso em {quandoGerado(o.pagamento.criado_em)}: {o.motivo}
+                      {o.linhas.length ? <span className={s.mudo}> · {o.linhas.slice(0, 3).map(l => l.texto).join(' · ')}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+
+            {r.semPar.length ? (
+              <>
+                <h3 className={s.extratoTitulo}>Sem par no extrato <span className={s.mudo}>· {r.semPar.length}</span></h3>
+                <ul className={s.pagsDaFicha} aria-label="Avisos sem par no extrato">
+                  {r.semPar.map(o => (
+                    <li key={o.pagamento.id}><b>{o.pagamento.campista}</b> · {valor(o.pagamento.valor)} · aviso em {quandoGerado(o.pagamento.criado_em)}: {o.motivo}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+
+            {r.gerados.length ? (
+              <>
+                <h3 className={s.extratoTitulo}>Pix gerados sem aviso, com par no extrato <span className={s.mudo}>· {r.gerados.length}</span></h3>
+                <p className={s.mudo}>Gerar não é pagar. Se a linha for mesmo da pessoa, lance em &ldquo;Pix gerados sem aviso&rdquo;, abaixo.</p>
+                <ul className={s.pagsDaFicha} aria-label="Pix gerados com par no extrato">
+                  {r.gerados.map(x => (
+                    <li key={x.gerado.codigo}>
+                      <b>{x.gerado.campista}</b> · {valor(x.gerado.valor)} · gerado em {quandoGerado(x.gerado.criado_em)}
+                      <span className={s.mudo}> · {x.linhas.slice(0, 3).map(l => `${l.texto}, ${minutosTxt(l.minutos)} depois${l.nota >= 2 ? '' : ', outro nome'}`).join(' · ')}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+
+            {r.semCodigo.length ? (
+              <>
+                <h3 className={s.extratoTitulo}>Pix sem código de gente das fichas <span className={s.mudo}>· {r.semCodigo.length}</span></h3>
+                <p className={s.mudo}>Fora do culto e fora da maquininha, mas sem o código do site: pode ser oferta. Só entra com comprovante (lance na aba Lançar).</p>
+                <ul className={s.pagsDaFicha} aria-label="Pix sem código de gente das fichas">
+                  {r.semCodigo.map(x => (
+                    <li key={`${x.linha.quando}|${x.linha.valor}|${x.linha.saldo}`}><b>{x.ficha.campista}</b><span className={s.mudo}> · {x.texto}</span></li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </>
+        ) : null}
+      </div>
     </Secao>
   );
 }
