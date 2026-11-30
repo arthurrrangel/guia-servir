@@ -41,3 +41,11 @@ export const incluirLeitor = (email: string, nome: string | null) =>
   rpc<{ email: string }>('fc27_leitor_incluir', { p_token: t(), p_email: email, p_nome: nome });
 export const tirarLeitor = (email: string) =>
   rpc<Record<string, never>>('fc27_leitor_tirar', { p_token: t(), p_email: email });
+
+/* 121 · os Pix que a página pessoal gerou, para conferir com o extrato. Gerar
+   não é pagar: só entra no balanço o que a administração achar no extrato */
+export type PixGerado = {
+  codigo: string; ficha_id: string; campista: string; valor: number | string; meio: 'pixdireto' | 'cartaoLink';
+  criado_em: string; cancelado_em: string | null; pagamento_id: string | null;
+};
+export const lerPixGerados = () => rpc<{ gerados: PixGerado[] }>('fc27_pix_gerados', { p_token: t() });

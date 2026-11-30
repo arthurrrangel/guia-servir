@@ -31,7 +31,7 @@ function config() {
 export const bancoLigado = () => !!config().chave;
 
 /** De qual migração vem cada função, para o motivo dizer o que falta rodar. */
-const MIGRACAO_DE: Record<string, number> = { fc27_minha: 114, fc27_plano_escolher: 114, fc27_comprovante_gravar: 114 };
+const MIGRACAO_DE: Record<string, number> = { fc27_minha: 114, fc27_plano_escolher: 114, fc27_comprovante_gravar: 114, fc27_pix_gerado: 121, fc27_pix_cancelar: 121 };
 
 async function rpcDeServico(nome: string, args: Record<string, unknown>, teto = 8000): Promise<Gravacao> {
   const { url, chave } = config();
@@ -139,3 +139,36 @@ export const escolherPlano = (token: string, parcelas: number) =>
 
 /** O comprovante (e o aviso, se ainda não existe) na ficha do link. */
 export const gravarComprovante = (p: Record<string, unknown>) => rpcDeServico('fc27_comprovante_gravar', { p }, 20000);
+
+/* ------------------------------------------- 121 · o Pix gerado no banco ---
+   A página pessoal grava o Pix na hora em que ele aparece na tela, antes de
+   qualquer "Paguei", e pergunta pelo último não avisado. Gerar não é pagar:
+   nada disto entra no balanço. */
+export const gravarPixGerado = (p: { token: string; codigo: string; valor: number; meio: string }) =>
+  rpcDeServico('fc27_pix_gerado', { p }, 5000);
+export const cancelarPixGerado = (p: { token: string; codigo: string }) =>
+  rpcDeServico('fc27_pix_cancelar', { p }, 5000);
+export type PixPendente = { codigo: string; valor: number | string; meio: 'pixdireto' | 'cartaoLink'; criado_em: string };
+/** O último Pix gerado e não avisado (48 horas), ou null. Nunca lança: sem banco ou sem a 121, null. */
+export async function lerPixPendente(token: string, teto = 4000): Promise<PixPendente | null> {
+  const { url, chave } = config();
+  if (!chave) return null;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), teto);
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/fc27_pix_pendente`, {
+      method: 'POST',
+      headers: { apikey: chave, Authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_token: token }),
+      signal: ctl.signal,
+      cache: 'no-store',
+    });
+    const j = await r.json().catch(() => null) as { ok?: boolean; pix?: PixPendente | null } | null;
+    const x = r.status === 200 && j?.ok ? j.pix : null;
+    return x && typeof x.codigo === 'string' && /^FC27[A-HJ-NP-Z2-9]{8}$/.test(x.codigo) ? x : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}

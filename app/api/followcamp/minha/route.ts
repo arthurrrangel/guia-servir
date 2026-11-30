@@ -11,8 +11,9 @@
    pessoal; nada de dado no log.
    ============================================================================= */
 import { NextResponse } from 'next/server';
-import { bancoLigado, escolherPlano, lerMinha } from '@/lib/followcamp-banco';
-import { conferirEntradaNoCarne } from '@/lib/followcamp-minha';
+import { bancoLigado, cancelarPixGerado, escolherPlano, gravarPixGerado, lerMinha } from '@/lib/followcamp-banco';
+import { conferirEntradaNoCarne, conferirPixGerado } from '@/lib/followcamp-minha';
+import { CODIGO_OK } from '@/lib/followcamp';
 import { MARCA_DO_CARNE } from '@/lib/followcamp-carne';
 import { TOKEN_OK } from '@/lib/followcamp-cobranca';
 import { passe, deQuem } from '@/lib/teto-de-taxa';
@@ -34,6 +35,24 @@ export async function POST(req: Request) {
   }
   const token = String(corpo.token ?? '');
   if (!TOKEN_OK.test(token)) return NextResponse.json({ ok: false, erro: ERROS.LINK_INVALIDO }, { status: 400, headers: SEM_CACHE });
+  /* 121 · o Pix que a tela mostrou fica no banco antes de qualquer "Paguei"
+     ({ token, gerado: { codigo, valor, meio } }), e sai quando a pessoa
+     cancela ({ token, cancelado: codigo }). A página não espera por isto:
+     se falhar, o Pix na tela continua valendo. */
+  if (corpo.gerado !== undefined || corpo.cancelado !== undefined) {
+    if (!bancoLigado()) return NextResponse.json({ ok: false, erro: 'O sistema está fora do ar.' }, { status: 503, headers: SEM_CACHE });
+    if (corpo.cancelado !== undefined) {
+      const codigo = String(corpo.cancelado ?? '').toUpperCase().replace('-', '');
+      if (!CODIGO_OK.test(codigo)) return NextResponse.json({ ok: false, erro: 'Código inválido.' }, { status: 400, headers: SEM_CACHE });
+      const r = await cancelarPixGerado({ token, codigo });
+      return NextResponse.json(r.ok ? { ok: true } : { ok: false, erro: 'Não deu certo agora.' }, { status: r.ok ? 200 : r.erro ? 409 : 503, headers: SEM_CACHE });
+    }
+    const g = conferirPixGerado(corpo.gerado);
+    if (!g.ok) return NextResponse.json({ ok: false, erro: g.erro }, { status: 400, headers: SEM_CACHE });
+    const r = await gravarPixGerado({ token, ...g.dados });
+    if (!r.ok && !r.erro) console.error('[followcamp-minha] o banco não gravou o Pix gerado:', r.motivo);
+    return NextResponse.json(r.ok ? { ok: true } : { ok: false, erro: 'Não deu certo agora.' }, { status: r.ok ? 200 : r.erro ? 409 : 503, headers: SEM_CACHE });
+  }
   if (corpo.carne !== true && typeof corpo.parcelas !== 'number') return NextResponse.json({ ok: false, erro: 'Pedido inválido.' }, { status: 400, headers: SEM_CACHE });
   const v = conferirEntradaNoCarne();
   if (!v.ok) return NextResponse.json({ ok: false, erro: v.erro }, { status: 400, headers: SEM_CACHE });

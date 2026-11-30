@@ -33,7 +33,7 @@ import { PIX_CHAVE, PIX_NOME, PIX_CIDADE } from '@/lib/oferta';
 import { FC27, carneAberto, codigoFC27, codigoLegivel, linkCartaoDe, linkWhatsApp, soDigitos, type LinkCartao } from '@/lib/followcamp';
 import { contaDaFicha, diaMes, minimoDoPagamento, centavos, PRAZO_DO_CARNE } from '@/lib/followcamp-carne';
 import { conferirValorDoCarne, referenteDa } from '@/lib/followcamp-minha';
-import type { Minha as MinhaDados, MeuPagamento } from '@/lib/followcamp-banco';
+import type { Minha as MinhaDados, MeuPagamento, PixPendente } from '@/lib/followcamp-banco';
 import s from './pagar.module.css';
 import m from './minha.module.css';
 
@@ -49,6 +49,12 @@ export const TEMA_ANTES = `try{var t=localStorage.getItem('${'fc27-tema'}');var 
 const ANDAMENTO_VALE = 48 * 60 * 60 * 1000;
 
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+/** "30/11 às 14h21", no horário de Brasília */
+function quandoFoi(ms: number): string {
+  const p = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms));
+  const v = (t: string) => p.find(x => x.type === t)?.value ?? '';
+  return `${v('day')}/${v('month')} às ${v('hour')}h${v('minute')}`;
+}
 const dataBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 type Andamento = { codigo: string; valor: number; meio: 'pixdireto' | 'cartaoLink'; criado: number };
@@ -109,7 +115,9 @@ async function prepararArquivo(f: File): Promise<{ base64: string } | { erro: st
   }
 }
 
-export default function Minha({ token, dados, temPix, links }: { token: string; dados: MinhaDados; temPix: boolean; links: readonly LinkCartao[] }) {
+export default function Minha({ token, dados, temPix, links, pendente = null }: {
+  token: string; dados: MinhaDados; temPix: boolean; links: readonly LinkCartao[]; pendente?: PixPendente | null;
+}) {
   const router = useRouter();
   const [tema, setTema] = useState<'claro' | 'escuro' | null>(null);
   const [sistemaEscuro, setSistemaEscuro] = useState(false);
@@ -121,6 +129,8 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
   const [pedindoCarne, setPedindoCarne] = useState(false);
   const [virouCarne, setVirouCarne] = useState(false);
   const [andamento, setAndamento] = useState<Andamento | null>(null);
+  /* 121 · o Pix que veio do banco (gerado em outro aparelho ou numa aba que fechou) */
+  const [doBanco, setDoBanco] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
@@ -142,10 +152,17 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
       const bruto = localStorage.getItem(chaveAndamento) ?? sessionStorage.getItem(chaveAndamento);
       const a = JSON.parse(bruto || 'null') as Andamento | null;
       if (a && /^FC27[A-HJ-NP-Z2-9]{8}$/.test(a.codigo) && Date.now() - a.criado < ANDAMENTO_VALE) setAndamento(a);
-      else localStorage.removeItem(chaveAndamento);
+      else {
+        localStorage.removeItem(chaveAndamento);
+        /* 121 · nada guardado aqui: o banco lembra do último Pix gerado e não avisado */
+        if (pendente) {
+          setAndamento({ codigo: pendente.codigo, valor: centavos(Number(pendente.valor)), meio: pendente.meio, criado: Date.parse(pendente.criado_em) });
+          setDoBanco(true);
+        }
+      }
     } catch { /* ok */ }
     return () => mq.removeEventListener?.('change', f);
-  }, [chaveAndamento]);
+  }, [chaveAndamento, pendente]);
 
   const escuro = tema ? tema === 'escuro' : sistemaEscuro;
   function trocarTema() {
@@ -249,7 +266,23 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
       valor = v.dados;
     }
     if (valor <= 0) return;
-    guardarAndamento({ codigo: codigoFC27(), valor, meio, criado: Date.now() });
+    const codigo = codigoFC27();
+    guardarAndamento({ codigo, valor, meio, criado: Date.now() });
+    setDoBanco(false);
+    /* 121 · o banco fica sabendo deste Pix agora, antes de qualquer "Paguei".
+       Sem esperar: se falhar, o Pix na tela continua valendo */
+    void fetch('/api/followcamp/minha', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token, gerado: { codigo, valor: valor / 100, meio } }),
+    }).catch(() => { /* fica só no aparelho */ });
+  }
+
+  function cancelarAndamento(codigo: string) {
+    guardarAndamento(null);
+    setDoBanco(false);
+    void fetch('/api/followcamp/minha', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, cancelado: codigo }),
+    }).catch(() => { /* o banco esquece em 48 horas */ });
   }
 
   async function enviar(codigo: string, valor: number, meio: 'pixdireto' | 'cartaoLink', arquivo: File | null) {
@@ -399,6 +432,12 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
         {andamento && (
           <section className={`${s.painel} ${s.pixCab}`} aria-labelledby="fc-andamento">
             <h2 id="fc-andamento">{andamento.meio === 'pixdireto' ? 'Pague no Pix' : 'Pague no cartão'}</h2>
+            {doBanco && (
+              <p className={s.nota}>
+                Você gerou este pagamento em {quandoFoi(andamento.criado)}. Se já pagou, toque em &ldquo;Paguei&rdquo; ou mande o comprovante.
+                Se não pagou, pague agora ou cancele.
+              </p>
+            )}
             <p>Código do pagamento: <b className={m.codigo}>{codigoLegivel(andamento.codigo)}</b></p>
             <strong className={s.pixValor}>{reais(andamento.valor)}</strong>
             {pix && (
@@ -430,7 +469,7 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
                 onClick={() => void enviar(andamento.codigo, andamento.valor, andamento.meio, null)}>
                 Paguei, mando o comprovante depois
               </button>
-              <button type="button" className={s.link} onClick={() => guardarAndamento(null)}>Cancelar este pagamento</button>
+              <button type="button" className={s.link} onClick={() => cancelarAndamento(andamento.codigo)}>Cancelar este pagamento</button>
             </div>
           </section>
         )}

@@ -24,13 +24,13 @@ import { useEu } from '@/components/demandas/Casca';
 import { Aviso, Cabecalho, Campo, Esqueleto, Kpi, Kpis, Opcoes, Pill, Secao, Subabas, Vazio, useEstreito } from '@/components/demandas/Ui';
 import {
   lerPainel, lancarFicha, cancelarFicha, registrarPagamento, ajustarPagamento, apagarPagamento, verComprovantes, passarParaOCarne,
-  lerLeitores, incluirLeitor, tirarLeitor,
-  type DadosDoPainel, type ComprovanteDoBanco, type LeitorDoBalanco,
+  lerLeitores, incluirLeitor, tirarLeitor, lerPixGerados,
+  type DadosDoPainel, type ComprovanteDoBanco, type LeitorDoBalanco, type PixGerado,
 } from '@/lib/followcamp-painel-api';
 import {
   resumoDe, situacaoDe, ordenarSituacoes, ultimoPagamentoDe, csvFichas, nomeDoArquivo, lerFichaDoWhatsApp, reais, centavos,
   dataHoraBr, ROTULO_FORMA, ROTULO_FORMA_DA_FICHA, ROTULO_REFERENTE, ROTULO_STATUS, ROTULO_ORIGEM, FORMAS,
-  type Situacao, type PagamentoBanco, type Forma, type Referente, type FormaDaFicha, type FichaLida, type Status,
+  type Situacao, type PagamentoBanco, type Forma, type Referente, type FormaDaFicha, type FichaLida, type Status, type FichaBanco,
 } from '@/lib/followcamp-painel';
 import { LOTES, valorIrmaos, soDigitos, loteVigente, carneAberto, type LinkCartao } from '@/lib/followcamp';
 import { diaMes, PRAZO_DO_CARNE } from '@/lib/followcamp-carne';
@@ -274,6 +274,7 @@ export default function Painel() {
                   <ListaDePagamentos lista={[...aConferir].sort((a, b) => b.criado_em.localeCompare(a.criado_em))} estreito={estreito} indo={indo} fazer={fazer} />
                 )}
               </Secao>
+              <PixSemAviso fichas={ativas} indo={indo} fazer={fazer} />
               {semFicha.length ? (
                 <Secao titulo="Pagamentos sem ficha" n={semFicha.length}
                   sub="O nome não bateu com nenhuma ficha (ou há dois iguais). Ligue cada um ao campista certo.">
@@ -803,6 +804,71 @@ function Lideres({ indo, fazer }: { indo: boolean; fazer: Fazer }) {
         </div>
       </div>
       </div>
+    </Secao>
+  );
+}
+
+/* ---------------------------------------------------------------- 121 ---
+   Os Pix que a página pessoal gerou e ninguém avisou. O Arthur (30/11/2026):
+   "Temos que criar um controle mais reforçado pra isso". Gerar não é pagar:
+   a administração acha no extrato (o mesmo valor, logo depois da hora em
+   que foi gerado, fora do horário de culto e fora da maquininha) e só então
+   lança, já conferido, com o código. */
+const quandoGerado = (iso: string) => {
+  const p = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(iso));
+  const v = (t: string) => p.find(x => x.type === t)?.value ?? '';
+  return `${v('day')}/${v('month')} ${v('hour')}:${v('minute')}`;
+};
+const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
+
+function PixSemAviso({ fichas, indo, fazer }: { fichas: readonly FichaBanco[]; indo: boolean; fazer: Fazer }) {
+  const [lista, setLista] = useState<PixGerado[] | null>(null);
+  const [falhou, setFalhou] = useState('');
+  const [achando, setAchando] = useState<string | null>(null);
+  const ler = useCallback(async () => {
+    const r = await lerPixGerados();
+    if (r.ok) { setLista((r.gerados || []).filter(g => !g.pagamento_id && !g.cancelado_em)); setFalhou(''); }
+    else setFalhou(r.erro === 'SEM_SISTEMA' ? 'falta rodar a migração 121 no Supabase' : 'não consegui ler os Pix gerados');
+  }, []);
+  useEffect(() => { void ler(); }, [ler]);
+  if (falhou) return <Secao titulo="Pix gerados sem aviso" sub={`A lista não abriu: ${falhou}.`}>{null}</Secao>;
+  if (!lista) return null;
+
+  async function achei(g: PixGerado) {
+    const f = fichas.find(x => x.id === g.ficha_id);
+    const ok = await fazer(() => registrarPagamento({
+      ficha_id: g.ficha_id, campista: null,
+      referente: f && (f.pagamento === 'carne' || f.parcelas != null) ? 'parcela' : 'inscricao',
+      forma: g.meio === 'cartaoLink' ? 'link_stone' : 'pix_direto', valor: Number(g.valor),
+      pago_em: diaDeBrasilia(g.criado_em), quem_pagou: null, codigo: g.codigo, conferido: true,
+      observacao: `Conferido no extrato da Stone: Pix gerado no link pessoal em ${quandoGerado(g.criado_em)}, sem aviso.`,
+    }), 'lançar o pagamento', `Lançado e conferido: ${g.campista}, ${reais(centavos(Number(g.valor)))}`);
+    if (ok) setAchando(null);
+    void ler();
+  }
+
+  return (
+    <Secao titulo="Pix gerados sem aviso" n={lista.length}
+      sub="A pessoa gerou o Pix no link dela e não tocou em Paguei. Gerar não é pagar: procure no extrato o mesmo valor logo depois da hora, fora do horário de culto e fora da maquininha. Achou: lance aqui, já conferido.">
+      {lista.length === 0 ? <Vazio titulo="Nenhum Pix gerado sem aviso" tom="bom" /> : (
+        <ul className={s.pagsDaFicha} aria-label="Pix gerados sem aviso">
+          {lista.map(g => (
+            <li key={g.codigo}>
+              <b>{g.campista}</b> · {reais(centavos(Number(g.valor)))} · gerado em {quandoGerado(g.criado_em)}
+              <span className={s.mudo}> · {g.codigo}</span>{' '}
+              {achando === g.codigo ? (
+                <>
+                  <button type="button" className="dm-btn dm-pri dm-peq" disabled={indo} onClick={() => void achei(g)}>Achei no extrato: lançar</button>{' '}
+                  <button type="button" className="dm-btn dm-txt dm-peq" disabled={indo} onClick={() => setAchando(null)}>Voltar</button>
+                </>
+              ) : (
+                <button type="button" className="dm-btn dm-txt dm-peq" disabled={indo} onClick={() => setAchando(g.codigo)}
+                  aria-label={`Achei no extrato o Pix de ${g.campista}`}>Achei no extrato</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </Secao>
   );
 }

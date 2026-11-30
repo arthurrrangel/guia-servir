@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import Minha from '@/components/followcamp/Minha';
-import { lerMinha } from '@/lib/followcamp-banco';
+import { lerMinha, lerPixPendente } from '@/lib/followcamp-banco';
 import { TOKEN_OK } from '@/lib/followcamp-cobranca';
 import { TEM_PIX } from '@/lib/oferta';
 import { linksNaTela } from '@/lib/followcamp-link-vivo';
@@ -53,13 +53,16 @@ export const viewport: Viewport = {
 
 export default async function Pagina({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const [dados, links] = await Promise.all([
+  /* 121 · o último Pix gerado e não avisado, para a página perguntar "já
+     pagou?" em qualquer aparelho (null sem banco ou sem a 121) */
+  const [dados, links, pendente] = await Promise.all([
     TOKEN_OK.test(token) ? lerMinha(token) : Promise.resolve({ ok: false, erro: 'LINK_INVALIDO' } as const),
     linksNaTela(),
+    TOKEN_OK.test(token) ? lerPixPendente(token) : Promise.resolve(null),
   ]);
   return (
     <div className={`${poppins.variable} ${pixel.variable}`}>
-      <Minha token={token} dados={dados} temPix={TEM_PIX} links={links} />
+      <Minha token={token} dados={dados} temPix={TEM_PIX} links={links} pendente={pendente} />
     </div>
   );
 }

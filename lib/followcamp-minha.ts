@@ -100,6 +100,19 @@ export function conferirPagamentoDoLink(
 
 /** A ficha à vista pode passar para o carnê enquanto o carnê está aberto
  *  (até 03/01). Depois, quem ainda deve paga o que falta, inteiro. */
+/** 121 · o Pix que a página mostrou, como a rota grava: código FC27 (com ou
+ *  sem o hífen da tela), valor em reais com até dois decimais e o meio. */
+export function conferirPixGerado(c: unknown): Conferido<{ codigo: string; valor: number; meio: 'pixdireto' | 'cartaoLink' }> {
+  const o = (c && typeof c === 'object' && !Array.isArray(c) ? c : {}) as Record<string, unknown>;
+  const codigo = String(o.codigo ?? '').toUpperCase().replace('-', '');
+  if (!/^FC27[A-HJ-NP-Z2-9]{8}$/.test(codigo)) return { ok: false, erro: 'Código inválido.' };
+  const meio = o.meio === 'cartaoLink' ? 'cartaoLink' : o.meio === 'pixdireto' || o.meio == null ? 'pixdireto' : null;
+  if (!meio) return { ok: false, erro: 'Meio inválido.' };
+  const valor = typeof o.valor === 'number' ? o.valor : NaN;
+  if (!Number.isFinite(valor) || valor <= 0 || valor > 10000 || Math.abs(Math.round(valor * 100) - valor * 100) > 1e-6) return { ok: false, erro: 'Valor inválido.' };
+  return { ok: true, dados: { codigo, valor, meio } };
+}
+
 export function conferirEntradaNoCarne(agora = new Date()): Conferido<true> {
   if (!carneAberto(agora)) return { ok: false, erro: 'O carnê fechou em 3 de janeiro. Pague o que falta no Pix ou no cartão.' };
   return { ok: true, dados: true };
