@@ -62,15 +62,16 @@ export const IGREJA = {
      a mensagem já escrita, e quem chama recebe a saudação automática do
      aplicativo. Formato: só dígitos, com 55 na frente.
 
-     YOUTUBE: a decisão 02 da arquitetura está aberta. O canal que a igreja
-     chama de "Guia Church TV" está publicado sob outra marca, e @guiachurchtv
-     tem um vídeo. Linkar o canal errado numa página pública é pior do que não
-     linkar: enquanto for null, /guia-church-tv sai do sitemap sozinha (ver
-     app/sitemap.ts) e a página fala do domingo sem prometer um acervo que a
-     pessoa não vai encontrar.
+     YOUTUBE: 30/11/2026. O Arthur pediu a aba da GUIA Church TV no site e
+     deu o canal: youtube.com/@guiachurchtv. Até aqui o campo era null (a
+     decisão 02 da arquitetura estava aberta: em setembro o @guiachurchtv
+     tinha um vídeo só). Hoje o canal tem o culto de todo domingo, ao vivo e
+     gravado, e é ele que a página /tv mostra (lib/site/tv.ts). Com o campo
+     preenchido, a faixa "ao vivo" de /cultos passa a falar do canal e a
+     levar à /tv.
      ------------------------------------------------------------------------ */
   whatsapp: '5521972976946' as string | null,
-  youtube: null as string | null,
+  youtube: 'https://www.youtube.com/@guiachurchtv' as string | null,
 
   /* ------------------------------------------------------------------------
      A CHAVE PIX DA IGREJA

@@ -94,7 +94,9 @@ export default function Topo({ site = 'igreja' }: { site?: QualSite }) {
   const conversa = canalDeConversa();
 
   /* qual grupo é o da página aberta (o sublinhado laranja) */
-  const atual = MENU.findIndex(g => g.href === caminho || g.itens.some(i => i.href.split('#')[0] === caminho));
+  /* 30/11/2026: e as páginas de dentro do grupo (/tv/<id> é da GUIA Church TV) */
+  const atual = MENU.findIndex(g => g.href === caminho || g.itens.some(i => i.href.split('#')[0] === caminho)
+    || (g.href.startsWith('/') && g.href.length > 1 && caminho.startsWith(g.href + '/')));
 
   /* tudo fecha ao navegar */
   useEffect(() => { setAberto(null); setMenu(false); setBusca(false); setQ(''); }, [caminho]);
@@ -233,9 +235,12 @@ export default function Topo({ site = 'igreja' }: { site?: QualSite }) {
                  guiafollow.com) também não ganha a entrada: o símbolo da barra já leva lá */
               const semEntrada = itemDoGrupo || g.href === inicio;
               if (g.itens.length === 1 && itemDoGrupo) {
+                /* 30/11/2026: o link direto (a GUIA Church TV) também fica quieto até o mouse ou o
+                   foco chegar nele. Ele está à vista na barra em toda página, e o <Link> do Next
+                   pré-carregaria a /tv a cada página aberta (scripts/auditoria-precarga.mjs) */
                 return (
-                  <li key={g.rot}>
-                    <LinkOu item={{ rot: g.rot, href: g.href, duro: g.duro }} className="s-nav-bt" atual={atual === i}>{g.rot}</LinkOu>
+                  <li key={g.rot} onPointerEnter={() => setQuente(i)} onFocus={() => setQuente(i)}>
+                    <LinkOu item={{ rot: g.rot, href: g.href, duro: g.duro }} className="s-nav-bt" atual={atual === i} quieto={quente !== i}>{g.rot}</LinkOu>
                   </li>
                 );
               }

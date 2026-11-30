@@ -40,7 +40,9 @@ export function rotear(route, base) {
 
 /* as rotas públicas dos três sites, servidas por um dev server só
    (NEXT_PUBLIC_SITES_LOCAL=1: os links entre sites viram caminhos locais) */
-export const ROTAS_SITE = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade',
+/* 30/11/2026: a GUIA Church TV (/tv) e a página de uma mensagem. O id é o de uma
+   transmissão do acervo de reserva (lib/site/tv-acervo.ts): abre mesmo sem rede */
+export const ROTAS_SITE = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade', '/tv', '/tv/8eudNk-fsSo',
   '/servir', '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/onde-me-encaixo', '/acessar',
   '/follow', '/rota-que-nao-existe'];
 

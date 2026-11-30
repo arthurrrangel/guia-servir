@@ -61,6 +61,25 @@ export function textoDaContagem(agora: Date): { forte: string; resto: string } {
 /* depois do meio-dia de domingo (o culto é das 10h ao meio-dia), o próximo é o da outra semana */
 const FIM_DO_CULTO_H = 12;
 
+/* ------------------------------------------- o culto na GUIA Church TV */
+/* 30/11/2026: a página da GUIA Church TV (/tv) avisa, no domingo de manhã, que o
+   culto é ao vivo. É a agenda da casa (domingo, 10h, cerca de uma hora e meia,
+   como o site já diz), não uma leitura do canal: 'antes' vale a meia hora que
+   antecede o culto e 'agora', a uma hora e meia dele. Fora disso, nada. */
+const DURACAO_CULTO_MIN = 90, AVISO_ANTES_MIN = 30;
+
+export function cultoNaTv(agora: Date): 'antes' | 'agora' | null {
+  const hh = horaDoTexto(IGREJA.cultoHora);
+  if (!hh) return null;
+  const p = parede(agora);
+  if (p.getUTCDay() !== 0) return null;
+  const min = p.getUTCHours() * 60 + p.getUTCMinutes();
+  const inicio = hh.h * 60 + hh.m;
+  if (min >= inicio - AVISO_ANTES_MIN && min < inicio) return 'antes';
+  if (min >= inicio && min < inicio + DURACAO_CULTO_MIN) return 'agora';
+  return null;
+}
+
 /* --------------------------------------------- as próximas datas, para o Google */
 /* 23/10/2026: o Google só aceita evento com data de início (startDate), e a
    agenda semanal (eventSchedule) do schema.org não tem data: os cultos saíam

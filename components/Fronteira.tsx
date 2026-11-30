@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { ladoDe, type Lado } from '@/lib/site/fronteira';
 
 /* =============================================================================
    A FRONTEIRA ENTRE O SITE E O SISTEMA · 19/10/2026
@@ -22,18 +23,12 @@ import { useEffect } from 'react';
    com preventDefault (next/dist/client/app-dir/link.js, "defaultPrevented").
    Assim nenhum link do sistema precisou mudar.
 
-   O que é do site é a lista abaixo; o resto do app é sistema. O /followcamp
-   é um HTML estático (nem site nem sistema): sempre carregamento inteiro.
+   O que é do site é a lista de lib/site/fronteira.ts (30/11/2026: saiu daqui
+   para um .ts sem React, que o teste importa); o resto do app é sistema. O
+   /followcamp é um HTML estático (nem site nem sistema): sempre carregamento
+   inteiro.
    ============================================================================= */
-
-/* 20/10/2026: /follow é a página do Guia Follow (a raiz do guiafollow.com),
-   na mesma folha do site */
-const SITE = /^\/(?:|sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|acessar|servir|servir\/onde-me-encaixo|servir\/[^/]+|follow)\/?$/;
-const FORA = /^\/followcamp\/?$/;
-
-export type Lado = 'site' | 'sistema';
-export const ladoDe = (caminho: string): Lado | 'fora' =>
-  FORA.test(caminho) ? 'fora' : SITE.test(caminho) ? 'site' : 'sistema';
+export { ladoDe, type Lado };
 
 export default function Fronteira({ lado }: { lado: Lado }) {
   useEffect(() => {

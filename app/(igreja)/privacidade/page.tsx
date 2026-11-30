@@ -21,6 +21,12 @@ import { adiantarSerifa } from '@/components/site/fontes';
    Vercel conta, sem cookie. O texto do Pixel da Meta só existe quando há
    Pixel no build: sem ele, continua verdade que "não há cookie de
    rastreamento nem pixel de rede social", e a página continua dizendo isso.
+
+   30/11/2026: A GUIA CHURCH TV (/tv) mostra vídeos do YouTube. As capas são
+   servidas pelo próprio site, mas o player é do Google: no computador ele só
+   carrega no clique; no celular e no Safari, junto com a página
+   (components/tv/Player.tsx diz por quê). A frase dos mapas passou a citar
+   os vídeos, no mesmo termo: "podem gravar cookies próprios".
    ============================================================================= */
 
 const PIXEL_ATIVO = !!pixelValido(process.env.NEXT_PUBLIC_META_PIXEL_ID);
@@ -37,8 +43,8 @@ export const metadata: Metadata = {
 const CONTATO = canalDeConversa('Oi! É sobre os meus dados no site da GUIA.');
 
 const NUNCA = PIXEL_ATIVO
-  ? 'Seus dados não são vendidos nem cedidos a terceiros. Cookie de anúncio, só com o seu aceite: é o Pixel da Meta, explicado em O que o site mede, logo abaixo. Fora isso, os mapas nas páginas Cultos, Como chegar e Pequena Guia: ao abri-las, o Google e o OpenStreetMap podem gravar cookies próprios, sob as políticas deles.'
-  : 'Seus dados não são vendidos, não são cedidos a terceiros e não alimentam publicidade. Não há cookie de rastreamento nem pixel de rede social. A única exceção são os mapas nas páginas Cultos, Como chegar e Pequena Guia: ao abri-las, o Google e o OpenStreetMap podem gravar cookies próprios, sob as políticas deles.';
+  ? 'Seus dados não são vendidos nem cedidos a terceiros. Cookie de anúncio, só com o seu aceite: é o Pixel da Meta, explicado em O que o site mede, logo abaixo. Fora isso, os mapas nas páginas Cultos, Como chegar e Pequena Guia e os vídeos da GUIA Church TV, que são do YouTube: ao abri-los, o Google e o OpenStreetMap podem gravar cookies próprios, sob as políticas deles.'
+  : 'Seus dados não são vendidos, não são cedidos a terceiros e não alimentam publicidade. Não há cookie de rastreamento nem pixel de rede social. As exceções são os mapas nas páginas Cultos, Como chegar e Pequena Guia e os vídeos da GUIA Church TV, que são do YouTube: ao abri-los, o Google e o OpenStreetMap podem gravar cookies próprios, sob as políticas deles.';
 
 const MEDICAO: Array<{ q: string; r: string }> = [
   { q: 'As visitas', r: 'A Vercel, que publica o site, conta as visitas às páginas públicas de forma agregada: quantas pessoas, de onde vieram e de qual aparelho. Sem cookie e sem identificar quem visita. As páginas pessoais (o seu espaço, a escala, os links dos grupos) ficam fora dessa conta.' },

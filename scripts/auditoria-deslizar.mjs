@@ -17,7 +17,7 @@ import { chromium } from 'playwright';
 import { rotear } from './_rpc-mock.mjs';
 const B = `http://localhost:${process.env.PORTA || 3700}`;
 const arg = process.argv.slice(2).filter(a => a.startsWith('/'));
-const ROTAS = arg.length ? arg : ['/', '/cultos', '/eventos', '/pequena-guia', '/sobre', '/servir', '/servir/midia', '/servir/louvor', '/servir/onde-me-encaixo', '/acessar', '/follow'];
+const ROTAS = arg.length ? arg : ['/', '/cultos', '/eventos', '/pequena-guia', '/sobre', '/tv', '/tv/8eudNk-fsSo', '/servir', '/servir/midia', '/servir/louvor', '/servir/onde-me-encaixo', '/acessar', '/follow'];
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 let ruins = 0, faixas = 0;
 for (const rota of ROTAS) {

@@ -154,7 +154,7 @@ const NO_SERVIR = [{ type: 'host', value: '(?:escalas\\.)?guiaservir\\.com' }];
 const NA_IGREJA = [{ type: 'host', value: 'guiachurch\\.com' }];
 const NO_FOLLOW = [{ type: 'host', value: '(?:www\\.)?guiafollow\\.com' }];
 /* as páginas da igreja (app/(igreja)/) */
-const DA_IGREJA = 'sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|virada';
+const DA_IGREJA = 'sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|virada|tv';
 /* o Servir (app/(servir)/) e o sistema (app/(sistema)/, menos o Follow Camp) */
 const DO_SERVIR = 'servir|acessar|eu|entrar|painel|escala|time|ajustes|equipe|candidatura|confirmar|cheguei|disponibilidade|cronograma|cronogramas|demandas|ministerios|dress';
 
@@ -173,12 +173,17 @@ const REGRAS_DOS_SITES = [
   { source: '/follow', has: NO_FOLLOW, destination: '/', permanent: false },
   /* 21/11/2026: a Virada 2027 é da igreja; quem digitar no domínio do Follow vai para ela */
   { source: '/virada', has: NO_FOLLOW, destination: `${IGREJA}/virada`, permanent: false },
+  /* 30/11/2026: a GUIA Church TV também é da igreja (a página e a de cada mensagem) */
+  { source: '/tv', has: NO_FOLLOW, destination: `${IGREJA}/tv`, permanent: false },
+  { source: '/tv/:resto+', has: NO_FOLLOW, destination: `${IGREJA}/tv/:resto+`, permanent: false },
   { source: '/:pagina((?!api|_next|follow|tipos|fotos|site|_vercel)[^./]+)', has: NO_FOLLOW, destination: '/', permanent: false },
   /* o Follow visto dos outros dois sites */
   { source: '/follow', has: NA_IGREJA, destination: `${FOLLOW}/`, permanent: false },
   { source: '/follow', has: NO_SERVIR, destination: `${FOLLOW}/`, permanent: false },
   { source: '/servir', has: NO_SERVIR, destination: '/', permanent: false },
   { source: `/:pagina(${DA_IGREJA})`, has: NO_SERVIR, destination: `${IGREJA}/:pagina`, permanent: false },
+  /* a página de cada mensagem da GUIA Church TV (30/11/2026) */
+  { source: '/tv/:resto+', has: NO_SERVIR, destination: `${IGREJA}/tv/:resto+`, permanent: false },
   { source: '/servir', has: NA_IGREJA, destination: `${SERVIR}/`, permanent: false },
   /* em duas regras, e não uma com `/:resto*`: na Vercel o resto vazio deixava
      a barra no fim (guiachurch.com/eu → guiaservir.com/eu/), e o Next ainda
@@ -298,10 +303,12 @@ const nextConfig = {
          O endereço fica válido; quem digita cai onde o trabalho acontece. */
       { source: '/acessar/voluntario', destination: '/eu', permanent: true },
       /* atalhos que a arquitetura usou em rascunho e que alguém vai digitar */
-      /* 11/10/2026: a página da TV (uma tela só) virou a faixa "ao vivo" da
-         /cultos. Os dois endereços antigos caem lá, no ponto certo. */
-      { source: '/tv', destination: '/cultos#ao-vivo', permanent: true },
-      { source: '/guia-church-tv', destination: '/cultos#ao-vivo', permanent: true },
+      /* 30/11/2026: a GUIA Church TV voltou a ter página (/tv, com as mensagens
+         do canal). De 11/10 até aqui, /tv e /guia-church-tv caíam na faixa "ao
+         vivo" de /cultos; agora /tv é a página e o endereço comprido leva a
+         ela. (O salto antigo de /tv saía com max-age=0: nenhum navegador o
+         guardou.) */
+      { source: '/guia-church-tv', destination: '/tv', permanent: true },
       { source: '/pequenos-grupos', destination: '/pequena-guia', permanent: true },
       { source: '/pg', destination: '/pequena-guia', permanent: true },
       { source: '/contato', destination: '/como-chegar', permanent: false },

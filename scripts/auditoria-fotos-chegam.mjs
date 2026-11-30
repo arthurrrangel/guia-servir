@@ -18,7 +18,7 @@
 import { chromium } from 'playwright';
 import { rotear } from './_rpc-mock.mjs';
 const B = `http://localhost:${process.env.PORTA || 3700}`;
-const ROTAS = ['/', '/cultos', '/eventos', '/sobre', '/como-chegar', '/pequena-guia', '/servir', '/servir/midia', '/servir/onde-me-encaixo', '/follow'];
+const ROTAS = ['/', '/cultos', '/eventos', '/sobre', '/como-chegar', '/pequena-guia', '/tv', '/tv/8eudNk-fsSo', '/servir', '/servir/midia', '/servir/onde-me-encaixo', '/follow'];
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 let ruins = 0;
 const apagadas = p => p.evaluate(() => [...document.querySelectorAll('main img[loading="lazy"]')]

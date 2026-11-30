@@ -50,7 +50,6 @@ export const MENU: Grupo[] = [
     { rot: 'Quem somos', href: '/sobre', sub: 'O que acreditamos e por quê' },
     { rot: 'Cultos', href: '/cultos', sub: 'Domingo, 10h' },
     { rot: 'Como chegar', href: '/como-chegar', sub: 'Rua Pedra de Itaúna, 534' },
-    { rot: 'Ao vivo', href: '/cultos#ao-vivo', sub: 'A mensagem de domingo' },
   ] },
   { rot: 'Eventos', href: '/eventos', itens: [
     { rot: 'Agenda', href: '/eventos', sub: 'O que acontece na semana' },
@@ -77,6 +76,13 @@ export const MENU: Grupo[] = [
     { rot: 'Ofertar', href: '/ofertar', sub: 'Dízimos e ofertas' },
     { rot: 'Por que ofertamos', href: '/ofertar#porque', sub: 'Generosidade é um dos três pilares' },
   ] },
+  /* 30/11/2026: a aba da GUIA Church TV (pedido do Arthur). Um grupo de um
+     item só, que é a própria página: na barra vira um link direto, sem
+     painel (Topo.tsx). Entrou no lugar do "Ao vivo" do grupo Igreja, que
+     levava à faixa de /cultos: a mensagem de domingo agora tem página. */
+  { rot: IGREJA.canalNome, href: '/tv', itens: [
+    { rot: 'Mensagens', href: '/tv', sub: `Ao vivo aos ${IGREJA.cultoDia.toLowerCase()}s, ${IGREJA.cultoHora}` },
+  ] },
 ];
 
 /* O MENU DO CELULAR · 14/10/2026
@@ -93,7 +99,7 @@ export const MENU_CELULAR: Item[] = [
   { rot: 'Servir', href: noServir('/') },
   { rot: 'Ofertar', href: '/ofertar' },
   { rot: 'Quem somos', href: '/sobre' },
-  { rot: 'Ao vivo', href: '/cultos#ao-vivo' },
+  { rot: IGREJA.canalNome, href: '/tv' },
   { rot: 'Como chegar', href: '/como-chegar' },
 ];
 
@@ -103,6 +109,10 @@ export const BUSCA: Item[] = [
   { rot: 'Onde fica a igreja?', href: '/como-chegar', sub: 'Rua Pedra de Itaúna, 534, Barra da Tijuca' },
   { rot: 'Estacionamento', href: '/como-chegar#antes-de-vir', sub: 'A equipe orienta onde parar' },
   { rot: 'Primeira vez', href: '/cultos#primeira-vez', sub: 'O que esperar no domingo' },
+  /* 30/11/2026: as palavras que levam à GUIA Church TV */
+  { rot: 'Ao vivo', href: '/tv', sub: `${IGREJA.canalNome} · ${IGREJA.cultoDia}, ${IGREJA.cultoHora}` },
+  { rot: 'Pregações e mensagens', href: '/tv', sub: `${IGREJA.canalNome} · Pra ver de novo` },
+  { rot: 'Culto online no YouTube', href: '/tv', sub: IGREJA.canalNome },
   { rot: 'Crianças no culto', href: '/como-chegar#antes-de-vir', sub: 'GUIA Kids, do berçário aos 12 anos' },
   { rot: 'Pix da igreja', href: '/ofertar', sub: 'Dízimos e ofertas' },
   { rot: 'WhatsApp da igreja', href: '/como-chegar#conversa', sub: 'Fale com a gente' },

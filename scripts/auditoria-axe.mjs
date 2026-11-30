@@ -6,7 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 const B=`http://localhost:${process.env.PORTA || 3000}`;
 /* o axe-core não é dependência do projeto: AXE=/caminho/axe.min.js, ou npm i -D axe-core */
 const AXE = readFileSync(process.env.AXE || 'node_modules/axe-core/axe.min.js', 'utf8');
-const ROTAS = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade', '/servir', '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/onde-me-encaixo', '/acessar', '/follow', '/servir/midia/cadastro', '/rota-que-nao-existe'];
+const ROTAS = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade', '/tv', '/tv/8eudNk-fsSo', '/servir', '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/onde-me-encaixo', '/acessar', '/follow', '/servir/midia/cadastro', '/rota-que-nao-existe'];
 let total = 0, visitadas = 0;
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 for (const W of [390, 1440]) {

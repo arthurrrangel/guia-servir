@@ -28,7 +28,7 @@ const B = `http://localhost:${process.env.PORTA || 3000}`;
 const CHROME = process.env.CHROMIUM || undefined;
 
 const ROTAS = process.argv.slice(2).length ? process.argv.slice(2) : [
-  '/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/privacidade', '/follow',
+  '/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/privacidade', '/tv', '/tv/8eudNk-fsSo', '/follow',
   '/servir', '/servir/onde-me-encaixo',
   '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria',
   '/servir/midia/cadastro',

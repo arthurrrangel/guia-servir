@@ -57,8 +57,10 @@ export const ehEvento = (s: string | null | undefined): s is Evento => !!s && Ob
    código desses no painel da Vercel ou na Meta seria a credencial de alguém
    fora de casa. Página nova do site entra aqui de propósito, ou não é medida.
    '/' e '/servir' são a mesma LP (o guiaservir.com reescreve a raiz), e
-   '/follow' é a raiz do guiafollow.com, pelo mesmo caminho. */
-const PUBLICAS = /^\/(?:|sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|acessar|servir|servir\/onde-me-encaixo|servir\/[a-z0-9-]+|servir\/[a-z0-9-]+\/cadastro|followcamp|follow|virada)\/?$/;
+   '/follow' é a raiz do guiafollow.com, pelo mesmo caminho. '/tv/<id>' é a
+   página de uma mensagem da GUIA Church TV: o id é o do vídeo no YouTube,
+   público (30/11/2026). */
+const PUBLICAS = /^\/(?:|sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|acessar|servir|servir\/onde-me-encaixo|servir\/[a-z0-9-]+|servir\/[a-z0-9-]+\/cadastro|followcamp|follow|virada|tv|tv\/[A-Za-z0-9_-]{11})\/?$/;
 
 export function paginaPublica(caminho: string): boolean {
   return PUBLICAS.test(caminho);

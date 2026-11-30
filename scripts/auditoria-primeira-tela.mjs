@@ -9,7 +9,13 @@
    · herói que anda com o scroll e abre no pouso (home, /cultos, Guia Servir,
      Guia Follow): chapéu, título, linha, todas as pílulas e a nota, inteiros
      e acima da barra, e o pouso clicável (sem `inert`);
-   · herói de foto (as outras páginas): o título e a primeira pílula.
+   · herói de foto (as outras páginas): o título e a primeira pílula;
+   · a GUIA Church TV (/tv e a página de cada mensagem, 30/11/2026): quem
+     chama ali é o player. O chapéu (que diz o dia e a hora), o título da
+     página e o player INTEIRO, com o play, sem rolar. Na página de uma
+     mensagem o nome dela (o h1) fica embaixo do player, como em toda página
+     de vídeo, e a capa já o traz escrito; a pílula "Inscrever-se no canal"
+     vem depois e não é a chamada da primeira tela.
 
    Pedido do Arthur (21/10/2026): "na primeira tela da home, sem rolar, deixe
    claro o que é a GUIA e onde fica, o horário do culto principal e um convite
@@ -55,6 +61,13 @@ for (const [nome, W, H, V] of TELAS.filter(t => !filtro || filtro.some(f => t[0]
         const ch = pouso.querySelector('.s-chapeu'), h1 = pouso.querySelector('h1'), sub = pouso.querySelector('.s-scrub-sub'), micro = pouso.querySelector('.s-micro');
         const itens = [['chapéu', ch], ['título', h1], ['linha', sub], ['nota', micro], ...[...pouso.querySelectorAll('.s-pil')].map(e => ['pílula ' + txt(e), e])].filter(([, e]) => e && txt(e));
         return { tipo: 'pouso', inerte: pouso.hasAttribute('inert'), falta: itens.filter(([, e]) => !vis(e)).map(([k]) => k), fundo: Math.round(Math.max(...itens.map(([, e]) => e.getBoundingClientRect().bottom))) };
+      }
+      const tv = document.querySelector('main > .tv-palco');
+      if (tv) {
+        const itens = [['chapéu', tv.querySelector('.tv-cab .s-chapeu')], ['título', tv.querySelector('.tv-cab h1')], ['player', tv.querySelector('.tv-player')]].filter(([, e]) => e);
+        const falta = itens.filter(([, e]) => !vis(e)).map(([k]) => k);
+        if (!tv.querySelector('.tv-player')) falta.push('player (não existe)');
+        return { tipo: 'tv', inerte: false, falta, fundo: Math.round(Math.max(0, ...itens.map(([, e]) => e.getBoundingClientRect().bottom))) };
       }
       const h = document.querySelector('main > .s-heroi, main > section');
       const h1 = h?.querySelector('h1'), pil = h?.querySelector('.s-pil');

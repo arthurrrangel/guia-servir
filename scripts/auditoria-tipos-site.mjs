@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { rotear } from './_rpc-mock.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 const B = `http://localhost:${process.env.PORTA || 3000}`;
-const ROTAS = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade', '/servir', '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/onde-me-encaixo', '/acessar', '/follow'];
+const ROTAS = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade', '/tv', '/tv/8eudNk-fsSo', '/servir', '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/onde-me-encaixo', '/acessar', '/follow'];
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 for (const W of [390, 1440]) {
   const ctx = await b.newContext({ viewport: { width: W, height: 900 } });

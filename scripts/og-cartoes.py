@@ -170,6 +170,11 @@ cartao('og-ofertar.jpg', S('ofertar-heroi-l.webp'), 'Doação · Dízimos e ofer
 cartao('og-virada.jpg', S('virada-palco-l.webp'), 'Virada 2027 · 31 de dezembro',
        [P('Entre em 2027'), P('na presença'), IT('de Deus.')],
        'Entrada franca · Jantar para a família · Fogos de artifício', foco=(0.72, 0.25), tam=80, sat=1)
+# 30/11/2026: a GUIA Church TV (guiachurch.com/tv), da foto da Palavra no domingo (a terceira
+# do herói de /cultos): o pregador fica no centro e à direita, e o título, no escuro da esquerda
+cartao('og-tv.jpg', S('cultos-3-l.webp'), 'GUIA Church TV · Domingo, 10h',
+       [P('A mensagem'), IT('de domingo.')],
+       'Ao vivo todo domingo e pra ver de novo quando quiser', foco=(0.5, 0.2), sat=1)
 # o Guia Servir (guiaservir.com): a LP, as cinco áreas, o encaixo e o acesso
 cartao('og-servir.jpg', S('servir-pouso-l.webp'), 'Servir · GUIA Church',
        [P('Encontre o seu lugar'), IT('pra servir.')],

@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { rotear } from './_rpc-mock.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 const B=`http://localhost:${process.env.PORTA || 3000}`;
-const ROTAS = ['/', '/cultos', '/como-chegar', '/pequena-guia', '/sobre', '/eventos', '/ofertar', '/follow', '/servir', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/midia', '/servir/midia/cadastro', '/servir/onde-me-encaixo', '/acessar', '/privacidade', '/entrar', '/eu/x?demo=1', '/painel?demo=1', '/painel/candidaturas?demo=1', '/escala?demo=1', '/time?demo=1', '/time/conferir?demo=1', '/ajustes?demo=1', '/ajustes/ministerios?demo=1'];
+const ROTAS = ['/', '/cultos', '/como-chegar', '/pequena-guia', '/sobre', '/eventos', '/ofertar', '/tv', '/tv/8eudNk-fsSo', '/follow', '/servir', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/midia', '/servir/midia/cadastro', '/servir/onde-me-encaixo', '/acessar', '/privacidade', '/entrar', '/eu/x?demo=1', '/painel?demo=1', '/painel/candidaturas?demo=1', '/escala?demo=1', '/time?demo=1', '/time/conferir?demo=1', '/ajustes?demo=1', '/ajustes/ministerios?demo=1'];
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 for (const W of [360, 1440]) {
   const ctx = await b.newContext({ viewport: { width: W, height: 740 } });

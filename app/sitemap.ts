@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { SITE, SITE_FOLLOW, SITE_IGREJA } from '@/lib/igreja';
 import { AREAS_ORDEM } from '@/lib/site/areas';
 import { ehFollow, ehServir } from '@/lib/site/sites';
+import { mensagens } from '@/lib/site/tv-fonte';
 
 /* =============================================================================
    sitemap.xml
@@ -16,8 +17,9 @@ import { ehFollow, ehServir } from '@/lib/site/sites';
    · /entrar, /painel, /escala, /time, /ajustes — sistema.
    · /eu e /eu/[token] — o endereço é a credencial da pessoa.
    · /equipe/[slug] e /candidatura/[token] — nome de gente e convite de uso único.
-   · /guia-church-tv — deixou de existir em 11/10/2026 (redireciona para
-     /cultos#ao-vivo).
+   · /guia-church-tv — redireciona para /tv (a página da GUIA Church TV,
+     30/11/2026). As páginas de cada mensagem (/tv/<id>) entram com a lista do
+     canal: são elas que o Google mostra quando alguém procura uma pregação.
 
    SEM LASTMOD (23/10/2026, o 22f): cada URL saía com a hora do pedido (o
    sitemap é dinâmico), ou seja, toda página "mudou agora" a cada leitura. O
@@ -63,6 +65,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_IGREJA}/sobre`, changeFrequency: 'yearly', priority: 0.7 },
     { url: `${SITE_IGREJA}/pequena-guia`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_IGREJA}/eventos`, changeFrequency: 'weekly', priority: 0.7 },
+    /* 30/11/2026: a GUIA Church TV e a página de cada mensagem do canal */
+    { url: `${SITE_IGREJA}/tv`, changeFrequency: 'weekly', priority: 0.8 },
+    ...(await mensagens()).lista.map(m => ({ url: `${SITE_IGREJA}/tv/${m.id}`, changeFrequency: 'monthly' as const, priority: 0.5 })),
     /* 21/11/2026: a Virada 2027 (reserva até a noite de 31/12) */
     { url: `${SITE_IGREJA}/virada`, changeFrequency: 'daily', priority: 0.8 },
     { url: `${SITE_IGREJA}/ofertar`, changeFrequency: 'yearly', priority: 0.5 },

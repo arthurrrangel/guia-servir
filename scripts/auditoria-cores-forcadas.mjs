@@ -28,7 +28,7 @@ import sharp from 'sharp';
 import { rotear } from './_rpc-mock.mjs';
 const B = `http://localhost:${process.env.PORTA || 3700}`;
 const PASTA = process.env.PASTA || '';
-const TODAS = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade', '/servir', '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/onde-me-encaixo', '/acessar', '/follow'];
+const TODAS = ['/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/ofertar', '/privacidade', '/tv', '/tv/8eudNk-fsSo', '/servir', '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria', '/servir/onde-me-encaixo', '/acessar', '/follow'];
 const ROTAS = process.env.ROTAS ? process.env.ROTAS.split(',') : TODAS;
 const PROVA = new Set(['/', '/servir', '/follow', '/pequena-guia', '/ofertar']);
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });

@@ -41,7 +41,8 @@ for (const W of LARGURAS) {
       const ach = [];
       for (const el of document.querySelectorAll('main p, main .s-cartao-d, main .s-funcao p, main li')) {
         if (!vis(el) || el.closest('[aria-hidden="true"]')) continue;
-        if (el.querySelector('p, li, div') || el.getBoundingClientRect().width < 20) continue;
+        /* um bloco com foto dentro é cartão (a capa, o título e a linha dele, como na grade da /tv), não parágrafo */
+        if (el.querySelector('p, li, div, img') || el.getBoundingClientRect().width < 20) continue;
         const pal = el.textContent.trim().split(/\s+/).filter(Boolean).length;
         if (pal < 10) continue;
         const n = linhas(el);

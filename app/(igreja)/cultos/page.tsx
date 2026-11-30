@@ -106,7 +106,8 @@ export default function Cultos() {
         micro={<p className="s-micro">Próximo culto: <ProximoCulto /><Sep />{IGREJA.rua}</p>}
       >
         <Pil href="/como-chegar">Como chegar</Pil>
-        <Pil href="#ao-vivo" tom="vidro">Assistir ao vivo</Pil>
+        {/* 30/11/2026: com o canal no site, o "ao vivo" leva direto à GUIA Church TV */}
+        <Pil href={IGREJA.youtube ? '/tv' : '#ao-vivo'} tom="vidro">Assistir ao vivo</Pil>
       </Scrub>
 
       {/* é a sua primeira vez? ("Chega... e fala": a copy dizia "fale", e a
@@ -130,7 +131,7 @@ export default function Cultos() {
       {/* perguntas (no celular, dentro do "É a sua primeira vez?") */}
       <FaixaPerguntas tid="t-faq" titulo="Antes de sair de casa" itens={PERGUNTAS} tom="areia" soLargo />
 
-      {/* ao vivo (o /tv e o /guia-church-tv antigos caem aqui) */}
+      {/* ao vivo: a chamada para a GUIA Church TV (/tv, 30/11/2026) */}
       <section id="ao-vivo" className="s-fecho s-rev" aria-labelledby="t-vivo">
         <Fundo video="mensagem" />
         <div className="s-in">
@@ -139,7 +140,7 @@ export default function Cultos() {
           <p className="s-lead"><UmaLinha semFim texto={IGREJA.youtube ? `Ao vivo todo ${IGREJA.cultoDia.toLowerCase()}, às ${IGREJA.cultoHora}, e pra ver de novo quando quiser.` : `Toda semana, em ${IGREJA.instagramArroba}. Pra quem está longe, viajando ou ainda conhecendo a igreja.`} /></p>
           <div className="s-acoes centro">
             {IGREJA.youtube
-              ? <Pil href={IGREJA.youtube} fora>Assistir no canal</Pil>
+              ? <Pil href="/tv">{`Assistir na ${IGREJA.canalNome}`}</Pil>
               : <Pil href={IGREJA.instagram} fora>Acompanhar no Instagram</Pil>}
           </div>
         </div>

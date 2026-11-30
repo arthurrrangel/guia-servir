@@ -20,6 +20,7 @@ const ROTAS = [
   ['/', 'guiachurch.com', '/'], ['/cultos', 'guiachurch.com', '/cultos'], ['/como-chegar', 'guiachurch.com', '/como-chegar'],
   ['/eventos', 'guiachurch.com', '/eventos'], ['/pequena-guia', 'guiachurch.com', '/pequena-guia'], ['/sobre', 'guiachurch.com', '/sobre'],
   ['/ofertar', 'guiachurch.com', '/ofertar'], ['/privacidade', 'guiachurch.com', '/privacidade'],
+  ['/tv', 'guiachurch.com', '/tv'], ['/tv/8eudNk-fsSo', 'guiachurch.com', '/tv/8eudNk-fsSo'],
   ['/servir', 'guiaservir.com', '/'], ['/servir/midia', 'guiaservir.com', '/servir/midia'], ['/servir/louvor', 'guiaservir.com', '/servir/louvor'],
   ['/servir/kids', 'guiaservir.com', '/servir/kids'], ['/servir/servico', 'guiaservir.com', '/servir/servico'], ['/servir/livraria', 'guiaservir.com', '/servir/livraria'],
   ['/servir/onde-me-encaixo', 'guiaservir.com', '/servir/onde-me-encaixo'], ['/acessar', 'guiaservir.com', '/acessar'],
