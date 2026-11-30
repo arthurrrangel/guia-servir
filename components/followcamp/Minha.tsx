@@ -39,7 +39,14 @@ import m from './minha.module.css';
 
 export const CHAVE_TEMA = 'fc27-tema';
 export const TEMA_ANTES = `try{var t=localStorage.getItem('${'fc27-tema'}');var d=document.currentScript&&document.currentScript.parentElement;if(d&&(t==='dark'||t==='light'))d.setAttribute('data-tema',t==='dark'?'escuro':'claro')}catch(e){}`;
-const ANDAMENTO_VALE = 3 * 60 * 60 * 1000;
+/* O PIX GERADO SOBREVIVE À IDA AO APP DO BANCO · 30/11/2026.
+   Ficava no sessionStorage, que morre quando o celular fecha a aba (ou o
+   navegador de dentro do WhatsApp) para abrir o app do banco. A pessoa
+   pagava, voltava pelo link e o botão "Paguei" tinha sumido: um Pix de
+   30/11, com o código FC27 no comprovante, caiu na conta e nunca chegou ao
+   sistema. Agora fica no localStorage, por link, e vale 48 horas; quem
+   gerou e não pagou tem o "Cancelar este pagamento". */
+const ANDAMENTO_VALE = 48 * 60 * 60 * 1000;
 
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dataBr = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -131,8 +138,11 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
     const f = (e: MediaQueryListEvent) => setSistemaEscuro(e.matches);
     mq.addEventListener?.('change', f);
     try {
-      const a = JSON.parse(sessionStorage.getItem(chaveAndamento) || 'null') as Andamento | null;
+      /* o guardado antes de 30/11 ainda pode estar no sessionStorage */
+      const bruto = localStorage.getItem(chaveAndamento) ?? sessionStorage.getItem(chaveAndamento);
+      const a = JSON.parse(bruto || 'null') as Andamento | null;
       if (a && /^FC27[A-HJ-NP-Z2-9]{8}$/.test(a.codigo) && Date.now() - a.criado < ANDAMENTO_VALE) setAndamento(a);
+      else localStorage.removeItem(chaveAndamento);
     } catch { /* ok */ }
     return () => mq.removeEventListener?.('change', f);
   }, [chaveAndamento]);
@@ -200,8 +210,9 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
   function guardarAndamento(a: Andamento | null) {
     setAndamento(a);
     try {
-      if (a) sessionStorage.setItem(chaveAndamento, JSON.stringify(a));
-      else sessionStorage.removeItem(chaveAndamento);
+      if (a) localStorage.setItem(chaveAndamento, JSON.stringify(a));
+      else localStorage.removeItem(chaveAndamento);
+      sessionStorage.removeItem(chaveAndamento);
     } catch { /* ok */ }
   }
 
