@@ -249,17 +249,18 @@ export default function Balanco() {
             <div className={b.kpi}><span>Inscritos</span><strong>{t.inscritos}</strong><small>{t.pagantes} {t.pagantes === 1 ? 'pagante' : 'pagantes'} · {t.semPagamento} sem pagamento</small></div>
             <div className={b.kpi}><span>Recebido</span><strong>{reais(t.recebido)}</strong><small>conferido no extrato</small></div>
             <div className={b.kpi}><span>A conferir</span><strong>{reais(t.aConferir)}</strong><small>avisado, falta achar no extrato</small></div>
-            <div className={b.kpi}><span>Falta</span><strong>{reais(t.falta)}</strong><small>de {reais(t.total)}</small></div>
+            {/* "Falta pagar", e não "falta receber" como no painel: o avisado já está em "A conferir" */}
+            <div className={b.kpi}><span>Falta pagar</span><strong>{reais(t.falta)}</strong><small>de {reais(t.total)}</small></div>
           </div>
           <div className={b.barra} role="img"
-            aria-label={`Do total de ${reais(t.total)}: ${reais(t.recebido)} recebidos, ${reais(t.aConferir)} a conferir e ${reais(t.falta)} faltando.`}>
+            aria-label={`Do total de ${reais(t.total)}: ${reais(t.recebido)} recebidos, ${reais(t.aConferir)} a conferir e ${reais(t.falta)} por pagar.`}>
             <i className={b.bRecebido} style={{ width: `${pct(t.recebido)}%` }} />
             <i className={b.bConferir} style={{ width: `${pct(t.aConferir)}%` }} />
           </div>
           <ul className={b.legenda} aria-hidden="true">
             <li className={b.lRecebido}>Recebido</li>
             <li className={b.lConferir}>A conferir</li>
-            <li className={b.lFalta}>Falta</li>
+            <li className={b.lFalta}>Falta pagar</li>
           </ul>
           {t.semValor > 0 && <p className={s.nota}>{t.semValor === 1 ? '1 inscrição está' : `${t.semValor} inscrições estão`} com o valor a confirmar: o que já foi pago entra no recebido, mas fica fora do total e do que falta.</p>}
           {t.fora.quantos > 0 && (
