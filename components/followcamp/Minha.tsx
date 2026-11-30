@@ -37,8 +37,8 @@ import type { Minha as MinhaDados, MeuPagamento } from '@/lib/followcamp-banco';
 import s from './pagar.module.css';
 import m from './minha.module.css';
 
-const CHAVE_TEMA = 'fc27-tema';
-const TEMA_ANTES = `try{var t=localStorage.getItem('${'fc27-tema'}');var d=document.currentScript&&document.currentScript.parentElement;if(d&&(t==='dark'||t==='light'))d.setAttribute('data-tema',t==='dark'?'escuro':'claro')}catch(e){}`;
+export const CHAVE_TEMA = 'fc27-tema';
+export const TEMA_ANTES = `try{var t=localStorage.getItem('${'fc27-tema'}');var d=document.currentScript&&document.currentScript.parentElement;if(d&&(t==='dark'||t==='light'))d.setAttribute('data-tema',t==='dark'?'escuro':'claro')}catch(e){}`;
 const ANDAMENTO_VALE = 3 * 60 * 60 * 1000;
 
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -466,7 +466,7 @@ export default function Minha({ token, dados, temPix, links }: { token: string; 
   );
 }
 
-function Topo({ titulo, sub, escuro, trocarTema }: { titulo: string; sub: string; escuro: boolean; trocarTema: () => void }) {
+export function Topo({ titulo, sub, escuro, trocarTema }: { titulo: string; sub: string; escuro: boolean; trocarTema: () => void }) {
   return (
     <header className={s.topo}>
       <div className={s.barra}>

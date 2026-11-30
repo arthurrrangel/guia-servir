@@ -32,3 +32,12 @@ export const verComprovantes = (pagamento: string) =>
  *  pagamento = 'carne' junto (lib/followcamp-carne.ts, MARCA_DO_CARNE). */
 export const passarParaOCarne = (ficha: string) =>
   rpc<Record<string, never>>('fc27_ficha_plano', { p_token: t(), p_ficha: ficha, p_parcelas: MARCA_DO_CARNE });
+
+/* 120 · quem vê o balanço dos líderes (/followcamp/balanco): a lista é só da
+   administração, e o banco recusa o resto (SO_ADMIN) */
+export type LeitorDoBalanco = { email: string; nome: string | null; incluido_em: string; incluido_por: string | null };
+export const lerLeitores = () => rpc<{ leitores: LeitorDoBalanco[] }>('fc27_leitores', { p_token: t() });
+export const incluirLeitor = (email: string, nome: string | null) =>
+  rpc<{ email: string }>('fc27_leitor_incluir', { p_token: t(), p_email: email, p_nome: nome });
+export const tirarLeitor = (email: string) =>
+  rpc<Record<string, never>>('fc27_leitor_tirar', { p_token: t(), p_email: email });

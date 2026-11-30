@@ -122,7 +122,10 @@ const ROTAS_FECHADAS = [
      não chega.
    · /followcamp e o que vem depois dele: a venda do 1º lote está no ar, e a
      volta do pagamento usa o sessionStorage, que é de cada domínio. Muda de
-     casa junto com o Guia Follow (guiafollow.com), não antes.
+     casa junto com o Guia Follow (guiafollow.com), não antes. A exceção é o
+     /followcamp/balanco (120, 30/11/2026), que é sistema: o login por link
+     só volta para endereço da lista do Supabase (guiaservir.com/**, sem
+     guiachurch.com), então ele mora só no Servir.
    · /fc, o QR impresso: guiaservir.com/fc continua levando ao Follow Camp.
    · arquivos (/_next, /fotos, /sw.js, ícones): a regra é por página.
 
@@ -156,6 +159,11 @@ const DA_IGREJA = 'sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privaci
 const DO_SERVIR = 'servir|acessar|eu|entrar|painel|escala|time|ajustes|equipe|candidatura|confirmar|cheguei|disponibilidade|cronograma|cronogramas|demandas|ministerios|dress';
 
 const REGRAS_DOS_SITES = [
+  /* 120 · o balanço dos líderes mora só no Servir (ver acima). Fora dele, o
+     link do e-mail voltaria para o endereço padrão do Supabase, e não para o
+     balanço. Antes da regra geral do /followcamp, para não dar dois saltos. */
+  { source: '/followcamp/balanco', has: NO_FOLLOW, destination: `${SERVIR}/followcamp/balanco`, permanent: false },
+  { source: '/followcamp/balanco', has: NA_IGREJA, destination: `${SERVIR}/followcamp/balanco`, permanent: false },
   /* o Guia Follow (ver acima): o retiro fica na igreja, a página é a raiz,
      e o que não existe lá cai na raiz. A terceira regra não pega arquivos
      (/_next, /follow/, /tipos, ícones) nem o /api: eles têm ponto no nome ou
@@ -234,6 +242,8 @@ const nextConfig = {
       /* 114 · o link pessoal da inscrição no Follow Camp: o token na URL é a
          credencial da pessoa, como em /eu/<token> */
       { source: '/followcamp/minha/:caminho+', headers: [NAO_INDEXAR_NUNCA] },
+      /* 120 · o balanço dos líderes: nome de campista e quanto cada um pagou */
+      { source: '/followcamp/balanco', headers: [NAO_INDEXAR_NUNCA] },
       /* Follow Camp 2027 (30/09/2026): a página entrou na busca, mas as fotos
          do retiro de 2026 não. São campistas, muitos menores de idade, e foto
          solta no Google Imagens perde o contexto da página. O cabeçalho vai no

@@ -58,6 +58,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         '/demandas',
         /* 114 · o link pessoal da inscrição no Follow Camp */
         '/followcamp/minha/',
+        /* 120 · o balanço do Follow Camp para os líderes */
+        '/followcamp/balanco',
         /* rota de serviço */
         '/api/',
       ],

@@ -24,7 +24,8 @@ import { useEu } from '@/components/demandas/Casca';
 import { Aviso, Cabecalho, Campo, Esqueleto, Kpi, Kpis, Opcoes, Pill, Secao, Subabas, Vazio, useEstreito } from '@/components/demandas/Ui';
 import {
   lerPainel, lancarFicha, cancelarFicha, registrarPagamento, ajustarPagamento, apagarPagamento, verComprovantes, passarParaOCarne,
-  type DadosDoPainel, type ComprovanteDoBanco,
+  lerLeitores, incluirLeitor, tirarLeitor,
+  type DadosDoPainel, type ComprovanteDoBanco, type LeitorDoBalanco,
 } from '@/lib/followcamp-painel-api';
 import {
   resumoDe, situacaoDe, ordenarSituacoes, ultimoPagamentoDe, csvFichas, nomeDoArquivo, lerFichaDoWhatsApp, reais, centavos,
@@ -36,6 +37,7 @@ import { diaMes, PRAZO_DO_CARNE } from '@/lib/followcamp-carne';
 import { contatoDe, linkDoWhats, linkPessoal, mensagemDeCobranca, numeroWhats } from '@/lib/followcamp-cobranca';
 import { planilhaDePagamentos } from '@/lib/followcamp-planilha';
 import { TIPO_XLSX } from '@/lib/xlsx';
+import { sugerirEmail } from '@/lib/email';
 import s from './painel.module.css';
 
 /* 29/10/2026: o cartão por link morreu sem ninguém saber, e a mensagem do
@@ -46,7 +48,7 @@ import s from './painel.module.css';
 type Cartao = { noAr: boolean; parado: string | null };
 const LinksDoCobrar = createContext<readonly LinkCartao[] | undefined>(undefined);
 
-type Aba = 'campistas' | 'conferir' | 'pagamentos' | 'lancar';
+type Aba = 'campistas' | 'conferir' | 'pagamentos' | 'lancar' | 'lideres';
 
 const TOM: Record<Status, 'ok' | 'warn' | 'info' | undefined> = {
   quitado: 'ok', parcial: 'warn', a_conferir: 'info', pendente: undefined, cancelada: undefined,
@@ -80,6 +82,9 @@ function recado(r: { ok: boolean; erro?: string }, fazendo: string): string {
     case 'FICHA_INEXISTENTE': return 'Essa ficha não existe mais. Atualize o painel.';
     case 'NAO_ACHEI': return 'Não achei esse lançamento. Atualize o painel.';
     case 'PAGAMENTO_INVALIDO': return 'Escolha como a pessoa vai pagar.';
+    /* 120 · a lista de quem vê o balanço */
+    case 'EMAIL_INVALIDO': return 'Confira o e-mail: ele precisa ter @ e domínio (ex.: nome@gmail.com).';
+    case 'NOME_INVALIDO': return 'O nome passa de 80 letras.';
     default: return `Não consegui ${fazendo}. Tente de novo.`;
   }
 }
@@ -211,6 +216,7 @@ export default function Painel() {
             { v: 'conferir', rot: 'A conferir', n: new Set([...aConferir, ...semFicha].map(p => p.id)).size, destaque: true },
             { v: 'pagamentos', rot: 'Pagamentos', n: pagamentos.length },
             { v: 'lancar', rot: 'Lançar' },
+            { v: 'lideres', rot: 'Líderes' },
           ]} />
 
           {aba === 'campistas' ? (
@@ -303,6 +309,8 @@ export default function Painel() {
               <NovaFicha indo={indo} fazer={fazer} />
             </div>
           ) : null}
+
+          {aba === 'lideres' ? <Lideres indo={indo} fazer={fazer} /> : null}
         </>
       ) : null}
     </div>
@@ -699,6 +707,103 @@ function LinkECarne({ x, indo, fazer }: { x: Situacao; indo: boolean; fazer: Faz
         )
       ) : null}
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- 120 ---
+   Quem vê o balanço. O Arthur (30/11/2026): "preciso dar acesso para os
+   lideres desse balanço". Cada e-mail daqui entra em /followcamp/balanco
+   (link de acesso no e-mail, sem senha) e vê só o balanço: quem pagou,
+   quanto, o que está a conferir e o que falta. CPF, saúde, telefone, link
+   pessoal e comprovante continuam só neste painel: o banco nem os manda para
+   lá (migração 120). */
+const BALANCO = 'https://guiaservir.com/followcamp/balanco';
+
+function Lideres({ indo, fazer }: { indo: boolean; fazer: Fazer }) {
+  const [lista, setLista] = useState<LeitorDoBalanco[] | null>(null);
+  const [erro, setErro] = useState('');
+  const [email, setEmail] = useState('');
+  const [nome, setNome] = useState('');
+  const [falta, setFalta] = useState('');
+  const [tirando, setTirando] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  const ler = useCallback(async () => {
+    const r = await lerLeitores();
+    if (r.ok) { setLista(r.leitores || []); setErro(''); return; }
+    setErro(r.erro === 'SEM_SISTEMA' ? 'A lista dos líderes ainda não está no banco: falta rodar a migração 120 no Supabase.' : recado(r, 'abrir a lista dos líderes'));
+  }, []);
+  useEffect(() => { void ler(); }, [ler]);
+
+  async function incluir() {
+    /* o mesmo conserto do login ("gmial.com", "hotmail.comm"): um e-mail
+       errado aqui deixaria o líder do lado de fora sem ninguém saber por quê */
+    const sug = sugerirEmail(email);
+    const e = (sug || email).trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { setFalta('Escreva o e-mail inteiro do líder (ex.: nome@gmail.com).'); return; }
+    setFalta('');
+    const ok = await fazer(() => incluirLeitor(e, nome.trim() || null), 'dar o acesso',
+      `${sug ? `Corrigi o endereço para ${e}. ` : ''}Acesso ao balanço para ${e}`);
+    if (ok) { setEmail(''); setNome(''); }
+    void ler();
+  }
+
+  async function tirar(e: string) {
+    const ok = await fazer(() => tirarLeitor(e), 'tirar o acesso', `Acesso tirado de ${e}`);
+    if (ok) setTirando(null);
+    void ler();
+  }
+
+  return (
+    <Secao titulo="Líderes que veem o balanço" n={lista ? lista.length : null}
+      sub="Cada e-mail daqui entra no balanço com um link de acesso e vê só quem pagou, quanto, o que está a conferir e o que falta. CPF, saúde, telefone e comprovante continuam só neste painel.">
+      <div className={s.lideres}>
+      <div className={s.linkPessoal}>
+        <span className={s.mudo}>Balanço</span>
+        <a href={BALANCO} target="_blank" rel="noopener">{BALANCO.replace('https://', '')}</a>
+        <button type="button" className="dm-btn dm-txt dm-peq"
+          onClick={() => navigator.clipboard?.writeText(BALANCO).then(() => setCopiado(true), () => setCopiado(false))}>
+          {copiado ? 'Copiado' : 'Copiar'}
+        </button>
+      </div>
+      {erro ? <Aviso tom="bad">{erro}</Aviso> : null}
+      {!lista && !erro ? <p className={s.mudo}>Abrindo a lista…</p> : null}
+      {lista && lista.length === 0 ? (
+        <Vazio titulo="Ninguém vê o balanço ainda">Inclua abaixo o e-mail de cada líder.</Vazio>
+      ) : null}
+      {lista && lista.length > 0 ? (
+        <ul className={s.pagsDaFicha} aria-label="Quem vê o balanço">
+          {lista.map(l => (
+            <li key={l.email}>
+              {l.nome ? <b>{l.nome} · </b> : null}{l.email}
+              <span className={s.mudo}> · desde {dataCurta(l.incluido_em)}</span>{' '}
+              {tirando === l.email ? (
+                <>
+                  <button type="button" className="dm-btn dm-peq" disabled={indo} onClick={() => void tirar(l.email)}>Tirar o acesso</button>{' '}
+                  <button type="button" className="dm-btn dm-txt dm-peq" disabled={indo} onClick={() => setTirando(null)}>Voltar</button>
+                </>
+              ) : (
+                <button type="button" className="dm-btn dm-txt dm-peq" disabled={indo} onClick={() => setTirando(l.email)}
+                  aria-label={`Tirar o acesso de ${l.email}`}>Tirar</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className={s.form}>
+        <Campo rot="Nome do líder (opcional)">
+          <input value={nome} onChange={e => setNome(e.target.value)} maxLength={80} autoComplete="off" />
+        </Campo>
+        <Campo rot="E-mail do líder" falta={falta || undefined}>
+          <input type="email" inputMode="email" value={email} autoComplete="off"
+            onChange={e => { setEmail(e.target.value); if (falta) setFalta(''); }} />
+        </Campo>
+        <div className="dm-linha">
+          <button type="button" className="dm-btn dm-pri" disabled={indo || !email.trim()} onClick={() => void incluir()}>Dar acesso ao balanço</button>
+        </div>
+      </div>
+      </div>
+    </Secao>
   );
 }
 

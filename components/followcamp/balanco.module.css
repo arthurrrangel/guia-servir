@@ -1,0 +1,50 @@
+/* =============================================================================
+   /followcamp/balanco — só o que o balanço dos líderes tem a mais que a
+   página pessoal. Cores, fontes, painéis e botões vêm de pagar.module.css
+   (as variáveis do .raiz: --cacau, --tinta, --linha, --ok, --sol...), então
+   os dois temas funcionam sem nada repetido aqui.
+   ============================================================================= */
+.larga{max-width:760px}
+
+/* o resumo: quatro números, dois por linha no celular */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+@media (min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{display:grid;gap:2px;align-content:start;min-width:0;padding:12px 14px;border:2px solid var(--linha);border-radius:16px;background:var(--campo)}
+.kpi span{font:700 .74rem/1.2 var(--f);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2)}
+.kpi strong{font:900 1.2rem/1.2 var(--f);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi small{font-size:.8rem;line-height:1.35;color:var(--tinta-2)}
+
+/* a barra do dinheiro: recebido, a conferir, falta (o fundo) */
+.barra{display:flex;height:12px;margin-top:16px;border-radius:999px;overflow:hidden;background:var(--linha)}
+.barra i{display:block;height:100%;flex:none}
+.bRecebido{background:var(--ok)}
+.bConferir{background:var(--sol)}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;list-style:none;font-size:.82rem;color:var(--tinta-2)}
+.legenda li{display:inline-flex;align-items:center;gap:6px}
+.legenda li::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--cor)}
+.lRecebido{--cor:var(--ok)}
+.lConferir{--cor:var(--sol)}
+.lFalta{--cor:var(--linha)}
+
+/* a busca e os filtros */
+.busca{margin-top:14px}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.filtro{
+  min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--linha);background:var(--campo);color:var(--tinta);
+  font:700 .86rem/1 var(--f);cursor:pointer;font-variant-numeric:tabular-nums;
+}
+.filtro:hover{border-color:color-mix(in srgb,var(--cacau) 45%,transparent)}
+.filtro[aria-pressed="true"]{border-color:var(--cacau);background:var(--sol);color:#1d0e06}
+
+/* cada campista: nome e situação, o dinheiro, e a linha do carnê */
+.lista{list-style:none;margin:12px 0 0;padding:0;display:grid}
+.lista li{display:grid;gap:5px;min-width:0;padding:12px 0;border-bottom:2px solid var(--linha)}
+.lista li:last-child{border-bottom:0}
+.linhaTopo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.linhaTopo strong{min-width:0;font:700 1rem/1.3 var(--f);overflow-wrap:anywhere}
+.valores{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.88rem;color:var(--tinta-2)}
+.valores b{color:var(--tinta);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nada{margin:14px 0 0;color:var(--tinta-2);font-size:.92rem}
+
+.conta{font:700 .86rem/1 var(--f);color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.ok{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:var(--ok-fundo);color:var(--tinta);border:2px solid var(--ok);font-size:.95rem;line-height:1.45}
