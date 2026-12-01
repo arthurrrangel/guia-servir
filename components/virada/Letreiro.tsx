@@ -7,7 +7,10 @@
    ornamento: o leitor de tela já ouve tudo isso na página, então a faixa fica
    fora da árvore de acessibilidade. "Menos movimento": parada.
    ============================================================================= */
-const ITENS = ['Entrada franca', 'Jantar para a família', 'Fogos de artifício', 'Culto da virada', 'Oração', 'Cortejo de luzes', 'Atividades para as crianças', 'Máximo de 150 inscritos'];
+import { VIRADA } from '@/lib/virada';
+
+/* o número vem da capacidade (lib/virada.ts): em 01/12/2026 passou de 150 para 200 */
+const ITENS = ['Entrada franca', 'Jantar para a família', 'Fogos de artifício', 'Culto da virada', 'Oração', 'Cortejo de luzes', 'Atividades para as crianças', `Máximo de ${VIRADA.capacidade} inscritos`];
 
 export default function Letreiro() {
   /* duas voltas iguais: a animação anda meia faixa e recomeça sem emenda */

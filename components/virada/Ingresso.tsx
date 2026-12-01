@@ -88,7 +88,7 @@ function useVagas(): Vagas | null {
 }
 
 /* O CONTADOR DE INSCRITOS (22/11/2026, "ir totalizando a quantidade de inscritos
-   após eles irem se inscrevendo"): quantas pessoas já reservaram, de 150, com a
+   após eles irem se inscrevendo"): quantas pessoas já reservaram, de VIRADA.capacidade, com a
    barra enchendo; consulta de novo a cada meio minuto com a aba à vista. Só
    aparece com número verdadeiro do banco (a migração 118). */
 export function InscritosVirada() {

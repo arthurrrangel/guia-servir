@@ -72,7 +72,7 @@ try {
     /* 21/11/2026: no celular a linha de baixo é só o lugar; com as vagas e o
        "para quem é", o texto subia para cima do rosto da foto no celular baixo */
     const micro = (await p.locator('.s-heroi .s-micro').innerText()).replace(/\s+/g, ' ').trim();
-    ok(toque ? micro === 'Espaço Bethel, Barra de Guaratiba' : /Espaço Bethel, Barra de Guaratiba · Entrada franca, máximo de 150 inscritos\./.test(micro),
+    ok(toque ? micro === 'Espaço Bethel, Barra de Guaratiba' : /Espaço Bethel, Barra de Guaratiba · Entrada franca, máximo de 200 inscritos\./.test(micro),
       `${nome}: a linha de baixo do herói`, micro);
     ok(/31 de dezembro, 19h30/.test(await p.locator('.s-heroi .s-chapeu').innerText()), `${nome}: o chapéu com a data e a hora`);
     const largura = await p.evaluate(() => [document.scrollingElement.scrollWidth, innerWidth]);
@@ -91,7 +91,7 @@ try {
     ok(rel.length === 4 && rel.every(t => /^\d{2,3}$/.test(t)) && Math.abs(Number(rel[0]) - diasCertos) <= 1,
       `${nome}: o relógio do ingresso conta dias, horas, minutos e segundos`, rel.join(' '));
     const argumentos = (await p.locator('.vr-argumentos b').allInnerTexts()).map(t => t.replace(/\u00a0/g, ' ')).join(' | ');
-    ok(argumentos === 'Entrada franca | Jantar para a família | Fogos de artifício | Só 150 lugares', `${nome}: a faixa laranja com os quatro argumentos`, argumentos);
+    ok(argumentos === 'Entrada franca | Jantar para a família | Fogos de artifício | Só 200 lugares', `${nome}: a faixa laranja com os quatro argumentos`, argumentos);
     ok(await p.locator('.vr-inscritos').count() === 0, `${nome}: sem banco, nenhum número de inscritos inventado`);
     /* 22/11/2026, "mais chamativo", "pra mobile principalmente" */
     const selo = ((await p.locator('.s-heroi .vr-selo').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
@@ -203,7 +203,7 @@ try {
     const c = await ctx(w, h, toque, { rpc: {
       dem_quem_sou: { ok: true, id: 'adm', nome: 'Administração', primeiro_nome: 'Administração', papel: 'admin', setor_id: null, setor: null, setor_atende: false, tem_login: true },
       virada_painel: { ok: true, eu: 'Administração', agora: '2026-11-21T22:30:00Z',
-        evento: { slug: 'virada-2027', nome: 'Virada 2027', capacidade: 150, max_por_reserva: 6, fecha_em: '2026-12-31T22:30:00Z' },
+        evento: { slug: 'virada-2027', nome: 'Virada 2027', capacidade: 200, max_por_reserva: 6, fecha_em: '2026-12-31T22:30:00Z' },
         reservas: [R('a', 'Maria da Silva', 3, 'visitante'), R('bb', 'João Pereira', 4, 'membro'), R('ccc', 'Ana Costa', 2, 'membro', { cancelada_em: '2026-11-21T23:00:00Z' }),
           R('dddd', 'Fulano da Porta', 1, null, { origem: 'manual', cpf: null, email: null, lancada_por: 'Arthur' })] },
     } });
@@ -215,7 +215,7 @@ try {
     const t = await p.locator('main').innerText().catch(() => '');
     ok(/Virada 2027/.test(t) && /Quem reservou/.test(t), `${nome}: o painel abre`, t.slice(0, 300));
     const kpi = await p.locator('.dm-kpi-valor').allInnerTexts();
-    ok(kpi.join('|') === '8|142|3|3', `${nome}: pessoas 8, restam 142, reservas 3, visitantes 3`, kpi.join('|'));
+    ok(kpi.join('|') === '8|192|3|3', `${nome}: pessoas 8, restam 192, reservas 3, visitantes 3`, kpi.join('|'));
     const cancelada = await p.evaluate(() => {
       const itens = [...document.querySelectorAll('[data-reserva]')];
       const ultima = itens[itens.length - 1];
@@ -243,11 +243,11 @@ try {
     await p.goto(`${BASE}/virada`, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('.vr-inscritos', { timeout: 30000 }).catch(() => {}); await esperar(800);
     const t = ((await p.locator('.vr-inscritos-t').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
-    ok(t === '37 inscritos · restam 113 lugares', 'com o banco: 37 inscritos, restam 113', t);
+    ok(t === '87 inscritos · restam 113 lugares', 'com o banco: 87 inscritos, restam 113 (de 200)', t);
     const largura = await p.locator('.vr-inscritos-barra > span').evaluate(e => e.style.width);
-    ok(Math.abs(parseFloat(largura) - 37 / 150 * 100) < 0.5, 'a barra enche na proporção dos inscritos', largura);
+    ok(Math.abs(parseFloat(largura) - 87 / 200 * 100) < 0.5, 'a barra enche na proporção dos inscritos', largura);
     const selo = ((await p.locator('.vr-selo').innerText()) || '').replace(/\s+/g, ' ').trim();
-    ok(/^Faltam \d+ dias · 37 inscritos$/.test(selo), 'o selo do herói com os inscritos', selo);
+    ok(/^Faltam \d+ dias · 87 inscritos$/.test(selo), 'o selo do herói com os inscritos', selo);
     await c.close();
   }
 

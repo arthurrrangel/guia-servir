@@ -4,16 +4,17 @@
    21/11/2026. O Arthur mandou a copy da landing page da Virada 2027 (31 de
    dezembro de 2026, Espaço Bethel, Barra de Guaratiba) e pediu a página no
    domínio da igreja com o QR da inscrição caindo nela. A reserva é gratuita,
-   com vagas limitadas a 150 pessoas, e pede nome completo, CPF, e-mail,
+   com vagas limitadas a 150 pessoas (200 desde 01/12/2026: "libere até 200
+   vagas"), e pede nome completo, CPF, e-mail,
    telefone e se a pessoa é membro ou visitante.
 
    O QUE PASSA A EXISTIR
-     1 · `virada.eventos`: a linha da noite, com a capacidade (150), o máximo
+     1 · `virada.eventos`: a linha da noite, com a capacidade (200), o máximo
          de pessoas numa reserva (6: uma família, contando quem reserva) e a
          hora em que o site para de reservar. Mudar a capacidade é mudar esta
          linha, sem código.
      2 · `virada.reservas`: cada reserva. Uma por CPF (as canceladas não
-         contam). Cada pessoa da reserva conta nas 150.
+         contam). Cada pessoa da reserva conta nas vagas.
      3 · O site grava pelo SERVIDOR (chave de serviço): `virada_reservar` e
          `virada_vagas` não abrem para anon nem authenticated.
      4 · O painel lê, lança e cancela pela porta das Demandas
@@ -104,7 +105,7 @@ exception when undefined_object then null;
 end $g$;
 
 insert into virada.eventos (slug, nome, capacidade, max_por_reserva, fecha_em)
-values ('virada-2027', 'Virada 2027', 150, 6, '2026-12-31 19:30:00-03')
+values ('virada-2027', 'Virada 2027', 200, 6, '2026-12-31 19:30:00-03')
 on conflict (slug) do nothing;
 
 -- =========================================================================
@@ -377,8 +378,8 @@ begin
   delete from virada.eventos where slug = 'conf118';
   select count(*) into n from virada.reservas where nome ilike 'conf%';
   if n > 0 then falhas := falhas || 'o cenario de teste ficou no banco'::text; end if;
-  if (select capacidade from virada.eventos where slug = 'virada-2027') is distinct from 150 then
-    falhas := falhas || 'a Virada 2027 nao ficou com 150 lugares'::text; end if;
+  if (select capacidade from virada.eventos where slug = 'virada-2027') is distinct from 200 then
+    falhas := falhas || 'a Virada 2027 nao ficou com 200 lugares'::text; end if;
 
   if array_length(falhas, 1) > 0 then
     raise exception E'118 REPROVOU:\n  - %', array_to_string(falhas, E'\n  - ');

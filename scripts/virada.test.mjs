@@ -163,10 +163,10 @@ ok(ehEvento('reserva_virada') && NA_META.reserva_virada.nome === 'CompleteRegist
   ok(r.j.ok === true && r.j.guardado === true && pedidos.length === antes, 'o robô que preenche a isca ouve "gravado", e nada é gravado', JSON.stringify(r.j));
 
   /* as vagas */
-  resposta = { status: 200, corpo: { ok: true, capacidade: 150, ocupadas: 120, restantes: 30, aberta: true } };
+  resposta = { status: 200, corpo: { ok: true, capacidade: 200, ocupadas: 170, restantes: 30, aberta: true } };
   let g = await get();
   ok(g.aberta === true && g.restantes === 30 && pedidos.at(-1).url.endsWith('/rpc/virada_vagas'), 'GET: as vagas de agora', JSON.stringify(g));
-  resposta = { status: 200, corpo: { ok: true, capacidade: 150, ocupadas: 150, restantes: 0, aberta: false } };
+  resposta = { status: 200, corpo: { ok: true, capacidade: 200, ocupadas: 200, restantes: 0, aberta: false } };
   g = await get();
   ok(g.aberta === false && g.restantes === 0, 'GET: esgotado fecha', JSON.stringify(g));
   resposta = { status: 500, corpo: {} };
@@ -212,13 +212,16 @@ ok(ehEvento('reserva_virada') && NA_META.reserva_virada.nome === 'CompleteRegist
   const r2 = relogioDaVirada(em('2026-12-31T19:29:59-03:00'));
   ok(r2 && r2.d === 0 && r2.h === 0 && r2.m === 0 && r2.s === 1, 'o último segundo', JSON.stringify(r2));
   ok(relogioDaVirada(em('2026-12-31T19:30:00-03:00')) === null, 'às 19h30 o relógio para');
-  ok(fraseDasVagas(143) === 'Restam 143 de 150 lugares', 'vagas: restam X de 150');
+  /* 01/12/2026, "libere até 200 vagas" (eram 150) */
+  ok(VIRADA.capacidade === 200, 'a capacidade é a de 01/12: 200 lugares', String(VIRADA.capacidade));
+  ok(fraseDasVagas(143) === 'Restam 143 de 200 lugares', 'vagas: restam X de 200');
   ok(fraseDasVagas(30) === 'Últimos 30 lugares' && fraseDasVagas(1) === 'Último lugar', 'vagas: a urgência a partir de 30');
   ok(/^Esgotado/.test(fraseDasVagas(0)), 'vagas: esgotado');
-  ok(inscritosDe(113) === 37 && inscritosDe(150) === 0 && inscritosDe(0) === 150 && inscritosDe(-3) === 150, 'inscritos: 150 menos o que resta, entre 0 e 150');
-  ok(JSON.stringify(fraseDosInscritos(113)) === JSON.stringify({ forte: '37 inscritos', resto: 'restam 113 lugares' }), 'a frase dos inscritos', JSON.stringify(fraseDosInscritos(113)));
-  ok(fraseDosInscritos(149).forte === '1 inscrito' && fraseDosInscritos(1).resto === 'resta 1 lugar', 'singular: 1 inscrito, resta 1 lugar');
-  ok(fraseDosInscritos(150).forte === 'Inscrições abertas', 'ninguém ainda: inscrições abertas (nada de "0 inscritos")');
+  ok(inscritosDe(113) === 87 && inscritosDe(200) === 0 && inscritosDe(0) === 200 && inscritosDe(-3) === 200, 'inscritos: 200 menos o que resta, entre 0 e 200');
+  ok(JSON.stringify(fraseDosInscritos(113)) === JSON.stringify({ forte: '87 inscritos', resto: 'restam 113 lugares' }), 'a frase dos inscritos', JSON.stringify(fraseDosInscritos(113)));
+  ok(fraseDosInscritos(199).forte === '1 inscrito' && fraseDosInscritos(1).resto === 'resta 1 lugar', 'singular: 1 inscrito, resta 1 lugar');
+  ok(fraseDosInscritos(200).forte === 'Inscrições abertas', 'ninguém ainda: inscrições abertas (nada de "0 inscritos")');
+  ok(fraseDosInscritos(0).resto === '200 inscritos' && fraseDosInscritos(5).resto === 'restam 5 lugares', 'cheio: os 200; quase: o que resta');
   ok(fraseDosInscritos(0).forte === 'Esgotado', 'cheio: esgotado');
   const conv = decodeURIComponent(whatsConvite().split('?text=')[1] || '');
   ok(/^https:\/\/wa\.me\/\?text=/.test(whatsConvite()) && conv.includes('https://guiachurch.com/virada') && conv.includes('grátis'),

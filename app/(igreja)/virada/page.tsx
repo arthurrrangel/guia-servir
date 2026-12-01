@@ -16,7 +16,8 @@ import Letreiro from '@/components/virada/Letreiro';
 
    A landing page da noite de 31 de dezembro, com a copy do Arthur
    (Virada_2027_landing_page.pdf) na identidade do guiachurch.com, e a
-   reserva, com no máximo 150 inscritos, gravada pelo site (app/api/virada,
+   reserva, com no máximo VIRADA.capacidade inscritos (200 desde 01/12/2026;
+   eram 150), gravada pelo site (app/api/virada,
    migração 118). O QR impresso aponta para cá.
 
    O que a copy deixou entre colchetes não vai ao ar com colchete (a regra

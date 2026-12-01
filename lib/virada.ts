@@ -13,7 +13,7 @@
 
    O QUE A COPY DEIXOU EM ABERTO, E COMO FICOU ATÉ ELE DECIDIR
      · "Quantas pessoas posso reservar? [Confirmar regra]": uma reserva por
-       família, até 6 pessoas contando quem reserva; cada pessoa conta nas 150
+       família, até 6 pessoas contando quem reserva; cada pessoa conta nas vagas
        (o jantar é por pessoa). Mudar é mudar MAX_POR_RESERVA aqui e a linha
        do evento no banco (virada.eventos).
      · "Reserve até [data de encerramento das reservas]": sem a data, a
@@ -36,7 +36,9 @@ export const VIRADA = {
   chegada: '19h30',
   local: 'Espaço Bethel',
   bairro: 'Barra de Guaratiba',
-  capacidade: 150,
+  /* 01/12/2026, "libere até 200 vagas": eram 150. Mudar aqui muda a página
+     inteira; no banco é a linha do evento (supabase/118, `virada.eventos`) */
+  capacidade: 200,
   /* a noite começa às 19h30: depois disso o site não reserva mais */
   fechaEm: '2026-12-31T19:30:00-03:00',
 } as const;
