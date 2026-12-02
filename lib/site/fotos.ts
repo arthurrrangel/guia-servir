@@ -84,7 +84,10 @@ export const FOTOS = {
     nota: 'A igreja orando junto (foto 17).' },
   /* 22/11/2026, "fotos melhores", "comercialmente agressivo": o herói da Virada passa a ser
      a cantora de braços abertos na luz do palco (foto 8, em cor), e os cartões do que a
-     noite tem: a família, as crianças, o culto (o quarto cartão, os fogos, é desenhado) */
+     noite tem: a família, as crianças, o culto (o quarto cartão, os fogos, é desenhado).
+     02/12/2026: a abertura da Virada virou a arte da identidade da noite (components/virada/Abertura.tsx)
+     e o `virada-palco` ficou sem lugar na página. O registro e os dois arquivos seguem aqui para o caso
+     de a foto voltar; os cartões (família, crianças, culto) e o `virada-noite` continuam em uso */
   'virada-palco': { arquivo: '/site/virada-palco-l.webp', largura: 1200, altura: 649, corte: 'H', foco: '80% 30%', alt: 'Uma cantora no louvor, de olhos fechados, na luz azul do palco',
     retrato: { arquivo: '/site/virada-palco-p.webp', largura: 800, altura: 1000, alto: true, foco: '50% 30%', tablet: '70% 40%' },
     nota: 'No computador, a cantora de braços abertos (foto 8); no celular, a cantora de olhos fechados na luz azul (foto 30): o 4:5 da 8 cortava os braços.' },

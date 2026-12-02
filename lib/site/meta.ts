@@ -15,6 +15,9 @@ import type { QualSite } from '@/lib/site/nav';
 
    `OG_VERSAO`: mude quando os cartões (scripts/og-cartoes.py) mudarem.
    18/11/2026: os sete do guiachurch.com passaram para as fotos tratadas.
+   Quando muda UM cartão só (02/12/2026, o da Virada, que passou a ser a arte
+   da identidade dela), a página passa a `versao` dela: o endereço da imagem
+   muda só ali, e as prévias das outras páginas seguem valendo.
    ============================================================================= */
 export const OG_VERSAO = '20261118';
 
@@ -23,13 +26,13 @@ const BASE: Record<QualSite, string> = { igreja: SITE_IGREJA, servir: SITE, foll
 
 /** O bloco `openGraph` de uma página. `titulo` ganha " · <site>" no fim, a
  *  não ser que já traga o nome do site (a home de cada um começa por ele). */
-export function og(site: QualSite, caminho: string, titulo: string, descricao: string | undefined, imagem: string, alt?: string): NonNullable<Metadata['openGraph']> {
+export function og(site: QualSite, caminho: string, titulo: string, descricao: string | undefined, imagem: string, alt?: string, versao: string = OG_VERSAO): NonNullable<Metadata['openGraph']> {
   const nome = NOME[site];
   return {
     siteName: nome, type: 'website', locale: 'pt_BR',
     title: titulo.includes(nome) ? titulo : `${titulo} · ${nome}`,
     ...(descricao ? { description: descricao } : {}),
     url: BASE[site] + caminho,
-    images: [{ url: `${imagem}?v=${OG_VERSAO}`, width: 1200, height: 630, ...(alt ? { alt } : {}) }],
+    images: [{ url: `${imagem}?v=${versao}`, width: 1200, height: 630, ...(alt ? { alt } : {}) }],
   };
 }

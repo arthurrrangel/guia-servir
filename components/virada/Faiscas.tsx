@@ -6,8 +6,8 @@
    as velas de LED do cortejo e os fogos da meia-noite (a skill site-de-10k:
    "partículas derivando", "um elemento vivo por seção"). Mais fortes depois do
    "quero mais chamativo", sempre embaixo do texto.
-   Na cor da casa (o laranja do acento e um branco quente), sobre a foto e
-   embaixo do texto, nunca por cima dele.
+   Desde 02/12/2026 nas cores da identidade da noite (o pêssego do degradê e o
+   creme), sobre o marrom do fecho e embaixo do texto, nunca por cima dele.
 
    · no computador, o herói tem o texto à esquerda: as faíscas nascem na
      metade da foto (regiao="foto"); no celular a foto mora no alto, e elas
@@ -22,7 +22,7 @@ import { useEffect, useRef } from 'react';
 
 type Faisca = { x: number; y: number; vx: number; vy: number; r: number; fase: number; vel: number; ouro: boolean; vida: number };
 
-const CORES = { ouro: '233,148,47', luz: '255,228,190' };
+const CORES = { ouro: '227,169,126', luz: '245,232,214' };
 
 function brilho(cor: string): HTMLCanvasElement {
   const c = document.createElement('canvas');

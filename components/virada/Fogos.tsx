@@ -3,12 +3,14 @@
    OS FOGOS DA VIRADA · 22/11/2026 ("fogos de artifício", "mais chamativo")
 
    Fogos de artifício desenhados (nada de imagem gerada): um foguete sobe com
-   rastro, abre em estrelas que caem com a gravidade e somem. Nas cores da
-   casa (o laranja, um dourado claro e o branco quente).
+   rastro, abre em estrelas que caem com a gravidade e somem. Desde 02/12/2026
+   nas cores da identidade da noite (ApVirada.pdf): o pêssego, o pêssego claro
+   e o creme, sobre o marrom do cartão.
 
-   · no herói, só no céu da foto, ao lado do rosto (o texto mora embaixo no
-     celular e à esquerda no computador): regiao="ceu";
    · no cartão dos fogos, a área inteira: regiao="tudo";
+   · regiao="ceu" era o céu da foto do herói (22/11). A abertura agora é a
+     arte da identidade, com os fogos em traço (components/virada/Abertura.tsx),
+     e não usa mais este componente; a opção fica para uma foto que volte;
    · dorme fora da tela e com a aba escondida, começa depois de a página
      assentar;
    · "menos movimento": um estouro parado, desenhado uma vez (o cartão não
@@ -19,8 +21,8 @@ import { useEffect, useRef } from 'react';
 type Ponto = { x: number; y: number; vx: number; vy: number; vida: number; max: number; cor: string; r: number };
 type Foguete = { x: number; y: number; vy: number; alvo: number; cor: string; rastro: Array<[number, number]> };
 
-/* mais laranja e dourado que branco: a cor da casa manda */
-const CORES = ['233,148,47', '233,148,47', '246,180,94', '246,180,94', '255,205,130', '255,240,220'];
+/* mais pêssego que creme: o degradê da identidade manda (#e3a97e é a ponta clara dele) */
+const CORES = ['227,169,126', '227,169,126', '243,201,160', '243,201,160', '245,232,214', '255,244,230'];
 
 export default function Fogos({ regiao = 'tudo', ritmo = 1 }: { regiao?: 'ceu' | 'tudo'; ritmo?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);

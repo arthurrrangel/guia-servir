@@ -6,6 +6,9 @@
    uma por cena):
      · a primeira tela: a data, o lugar, a promessa e as duas chamadas, sem
        rolar, no computador e no celular; nada vaza para o lado;
+     · a identidade da noite (02/12/2026, ApVirada.pdf): a abertura é a arte
+       (o "2027", a pílula da data, os fogos em traço), a página fica no creme
+       e no marrom, sem a serifa da casa, e as outras páginas não mudam;
      · a programação com as oito horas e a declaração de 2027; as perguntas;
      · o formulário: em branco aponta o nome; com tudo certo e o banco
        gravando, "Lugar reservado"; com o banco fora, "Falta um toque" e o
@@ -46,6 +49,59 @@ async function ctx(w, h, toque, cena = {}) {
   });
   return c;
 }
+/* O CONTRASTE DA ABERTURA, MEDIDO NO FUNDO DE VERDADE (02/12/2026). O fundo ali é a arte em
+   degradê, e conta de cor contra cor não vale: apaga-se a letra, fotografa-se a tela e mede-se
+   cada linha de texto contra a cor da letra, no pior ponto. Texto grande (24 px, ou 18,66 em
+   Bold) pede 3:1; o resto, 4,5:1. Devolve o que ficou abaixo */
+async function contrasteDaAbertura(p) {
+  const alvos = await p.evaluate(() => {
+    const sai = [];
+    for (const sel of ['#t-vr', '.vr-abertura .s-lead', '.vr-abertura .s-micro', '.vr-abertura .vr-selo', '.vr-abertura .vr-data', '.vr-abertura .s-pil.vr-ouro', '.vr-abertura .s-pil.contorno']) {
+      const e = document.querySelector(sel);
+      if (!e || getComputedStyle(e).display === 'none') continue;
+      const caixas = [], tw = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        const pai = n.parentElement, cs = getComputedStyle(pai);
+        if (!n.textContent.trim() || cs.display === 'none' || pai.closest('.so-leitor, .s-so-leitor')) continue;
+        const r = document.createRange(); r.selectNodeContents(n);
+        for (const q of r.getClientRects()) if (q.width > 1 && q.height > 1) caixas.push({ x: q.left, y: q.top, w: q.width, h: q.height, cor: cs.color, px: parseFloat(cs.fontSize), peso: +cs.fontWeight });
+      }
+      sai.push({ sel, caixas });
+    }
+    const marca = document.querySelector('.vr-marca svg'), escala = marca.getBoundingClientRect().width / 909;
+    sai.push({ sel: '.vr-marca svg text', caixas: [...marca.querySelectorAll('text')].map(t => { const q = t.getBoundingClientRect(), cs = getComputedStyle(t); return { x: q.left, y: q.top, w: q.width, h: q.height, cor: cs.fill, px: parseFloat(cs.fontSize) * escala, peso: +cs.fontWeight }; }) });
+    const st = document.createElement('style'); st.id = 'sem-letra';
+    st.textContent = '.vr-abertura, .vr-abertura *{ color:transparent !important; -webkit-text-fill-color:transparent !important } .vr-marca svg text{ fill:transparent !important } .vr-abertura .s-pil svg, .vr-selo i, .vr-data i{ visibility:hidden !important }';
+    document.head.appendChild(st);
+    return sai;
+  });
+  await esperar(200);
+  const foto = (await p.screenshot({ type: 'png' })).toString('base64');
+  return p.evaluate(async ({ foto, alvos }) => {
+    const im = new Image(); im.src = 'data:image/png;base64,' + foto; await im.decode();
+    const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const L = (r, gg, b) => 0.2126 * lin(r) + 0.7152 * lin(gg) + 0.0722 * lin(b);
+    const ruins = [];
+    let medidos = 0;
+    for (const a of alvos) {
+      let pior = 99, grande = true;
+      for (const c of a.caixas) {
+        const [r, gg, b] = c.cor.match(/[\d.]+/g).map(Number), Lt = L(r, gg, b);
+        if (!(c.px >= 24 || (c.px >= 18.66 && c.peso >= 700))) grande = false;
+        const x0 = Math.max(0, Math.floor(c.x)), y0 = Math.max(0, Math.floor(c.y)), w = Math.min(cv.width - x0, Math.ceil(c.w)), h = Math.min(cv.height - y0, Math.ceil(c.h));
+        if (w <= 0 || h <= 0) continue;
+        const d = g.getImageData(x0, y0, w, h).data;
+        for (let i = 0; i < d.length; i += 4) { const Lf = L(d[i], d[i + 1], d[i + 2]); pior = Math.min(pior, (Math.max(Lt, Lf) + 0.05) / (Math.min(Lt, Lf) + 0.05)); }
+        medidos++;
+      }
+      if (pior < (grande ? 3 : 4.5)) ruins.push(`${a.sel}: ${pior.toFixed(2)}:1 (pede ${grande ? '3' : '4,5'})`);
+    }
+    document.getElementById('sem-letra')?.remove();
+    return { ruins, medidos };
+  }, { foto, alvos });
+}
 const preencher = async (p) => {
   const f = p.locator('form.vr-form');
   await f.getByLabel('Nome completo').fill('Maria da Silva');
@@ -67,22 +123,41 @@ try {
     const h1 = (await p.locator('#t-vr').innerText()).replace(/\s+/g, ' ');
     ok(/Um novo ano para ser transformado pela presença de Deus/.test(h1), `${nome}: o título`, h1);
     const dentro = async (sel) => { const b = await p.locator(sel).first().boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= h; };
-    ok(await dentro('.s-heroi .s-chapeu') && await dentro('.s-heroi .s-acoes'), `${nome}: data, título e chamadas na primeira tela`);
-    if (!toque || h >= 700) ok(await dentro('.s-heroi .s-micro'), `${nome}: ${toque ? 'o lugar' : 'o lugar e as vagas'} na primeira tela`);
-    /* 21/11/2026: no celular a linha de baixo é só o lugar; com as vagas e o
-       "para quem é", o texto subia para cima do rosto da foto no celular baixo */
-    const micro = (await p.locator('.s-heroi .s-micro').innerText()).replace(/\s+/g, ' ').trim();
-    ok(toque ? micro === 'Espaço Bethel, Barra de Guaratiba' : /Espaço Bethel, Barra de Guaratiba · Entrada franca, máximo de 200 inscritos\./.test(micro),
-      `${nome}: a linha de baixo do herói`, micro);
-    ok(/31 de dezembro, 19h30/.test(await p.locator('.s-heroi .s-chapeu').innerText()), `${nome}: o chapéu com a data e a hora`);
+    ok(await dentro('.vr-abertura .vr-marca') && await dentro('.vr-abertura .vr-data') && await dentro('#t-vr') && await dentro('.vr-abertura .s-acoes'),
+      `${nome}: o "2027", a data, o título e as chamadas na primeira tela`);
+    if (!toque || h >= 700) ok(await dentro('.vr-abertura .s-micro'), `${nome}: ${toque ? 'o lugar' : 'o lugar e as vagas'} na primeira tela`);
+    /* 02/12/2026: a linha de baixo traz o endereço que a arte da identidade traz
+       (Estrada Roberto Burle Marx, 1245). No celular é só o lugar; "entrada
+       franca" já está no selo, logo acima */
+    const micro = (await p.locator('.vr-abertura .s-micro').innerText()).replace(/\s+/g, ' ').trim();
+    ok(toque ? /^Espaço Bethel( ·)? Estrada Roberto Burle Marx, 1245, Barra de Guaratiba$/.test(micro)
+             : /^Espaço Bethel · Estrada Roberto Burle Marx, 1245, Barra de Guaratiba Entrada franca, máximo de 200 inscritos\.$/.test(micro),
+      `${nome}: a linha de baixo da abertura, com o endereço`, micro);
+    /* a pílula da data: na tela, como a arte ("31.DEZ | 19H30"); para o leitor de tela, por extenso */
+    const data = await p.locator('.vr-abertura .vr-data').evaluate(e => ({
+      visto: [...e.querySelectorAll('[aria-hidden="true"]')].map(x => x.textContent).join('|'),
+      lido: e.querySelector('.so-leitor')?.textContent || '', fundo: getComputedStyle(e).backgroundImage }));
+    ok(data.visto === '31.DEZ||19H30' && data.lido === '31 de dezembro, 19h30' && /gradient/.test(data.fundo), `${nome}: a pílula da data, como na arte`, JSON.stringify(data));
+    /* o "2027" da arte: a imagem carregada, com o nome dela, e as duas palavras em letra por cima */
+    await p.waitForFunction(() => { const i = document.querySelector('.vr-marca img'); return !!i && i.complete && i.naturalWidth > 0; }, null, { timeout: 15000 }).catch(() => {});
+    const marca = await p.locator('.vr-marca').evaluate(e => { const i = e.querySelector('img'); const q = e.getBoundingClientRect();
+      return { ok: !!i && i.complete && i.naturalWidth > 0, alt: i?.alt, palavras: [...e.querySelectorAll('svg text')].map(t => t.textContent).join('|'), forma: +(q.width / q.height).toFixed(2), largura: Math.round(q.width) }; });
+    ok(marca.ok && marca.alt === 'Virada 2027 na GUIA' && marca.palavras === 'NAGUIA|VIRADA' && Math.abs(marca.forma - 909 / 464) < 0.02 && marca.largura >= 220,
+      `${nome}: o "2027" da arte, com "NA GUIA" e "VIRADA"`, JSON.stringify(marca));
     const largura = await p.evaluate(() => [document.scrollingElement.scrollWidth, innerWidth]);
     ok(largura[0] <= largura[1], `${nome}: nada vaza para o lado`, largura.join(' > '));
     ok(await p.locator('.vr-noite li').count() === 8, `${nome}: as oito horas da programação`);
     ok(/Soli Deo Gloria!/.test(await p.locator('.vr-declaracao').innerText()), `${nome}: a declaração de 2027`);
     ok(await p.locator('.vr-lista li').count() === 4, `${nome}: os quatro "para quem é"`);
     /* `liga()` cola a palavra curta na seguinte com espaço que não quebra */
-    const faq = (await p.locator('#t-vr-faq').locator('xpath=..').innerText()).replace(/\u00a0/g, ' ');
+    /* e `fim()` prende a última palavra com o juntador invisível (U+2060) */
+    const faq = (await p.locator('#t-vr-faq').locator('xpath=..').innerText()).replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
     ok(/A entrada é franca\?/.test(faq) && /Quantas pessoas posso reservar\?/.test(faq) && !/\[/.test(faq), `${nome}: as perguntas, sem colchete da copy`);
+    /* pelo texto do HTML, e não pelo que está à vista: no celular a resposta mora dentro da pergunta fechada */
+    const faqHtml = ((await p.locator('#t-vr-faq').locator('xpath=..').textContent()) || '').replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+    ok(/Onde será o evento\?\s*Espaço Bethel: Estrada Roberto Burle Marx, 1245, Barra de Guaratiba\./.test(faqHtml), `${nome}: "onde será" responde com o endereço da arte`, faqHtml.slice(0, 300));
+    const lugar = await p.evaluate(() => { for (const s of document.querySelectorAll('script[type="application/ld+json"]')) { try { const j = JSON.parse(s.textContent); if (j['@type'] === 'Event') return j.location?.address?.streetAddress || ''; } catch {} } return ''; });
+    ok(lugar === 'Estrada Roberto Burle Marx, 1245', `${nome}: o endereço nos dados do evento (para o Google)`, lugar);
     ok(!/\[/.test(await p.locator('main').innerText()), `${nome}: nenhum colchete da copy na página`);
     /* 21/11/2026 (tarde), "mais comercial", "chamativo": o ingresso com o relógio,
        a chamada em laranja, as faíscas, a faixa de fotos. E "não terá ceia". */
@@ -94,20 +169,41 @@ try {
     ok(argumentos === 'Entrada franca | Jantar para a família | Fogos de artifício | Só 200 lugares', `${nome}: a faixa laranja com os quatro argumentos`, argumentos);
     ok(await p.locator('.vr-inscritos').count() === 0, `${nome}: sem banco, nenhum número de inscritos inventado`);
     /* 22/11/2026, "mais chamativo", "pra mobile principalmente" */
-    const selo = ((await p.locator('.s-heroi .vr-selo').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
-    ok(/^Faltam \d+ dias · entrada franca$/.test(selo), `${nome}: o selo da urgência no herói`, selo);
-    ok(await dentro('.s-heroi .vr-selo'), `${nome}: o selo na primeira tela`);
+    const selo = ((await p.locator('.vr-abertura .vr-selo').innerText().catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+    ok(/^Faltam \d+ dias · entrada franca$/.test(selo), `${nome}: o selo da urgência na abertura`, selo);
+    ok(await dentro('.vr-abertura .vr-selo'), `${nome}: o selo na primeira tela`);
     const fundo = await p.locator('#ingresso').evaluate(e => getComputedStyle(e).backgroundImage);
-    ok(/gradient/.test(fundo), `${nome}: o ingresso é a faixa laranja`, fundo.slice(0, 60));
+    ok(/gradient/.test(fundo) && /227, 169, 126/.test(fundo), `${nome}: o ingresso é a faixa do degradê da identidade (até o pêssego #e3a97e)`, fundo.slice(0, 160));
     ok(await p.locator('.vr-letreiro[aria-hidden="true"] span').count() === 16, `${nome}: o letreiro, com as oito coisas da noite duas vezes`);
     ok(await p.locator('.vr-chamada-meio a[href="#reserva"]').count() === 1, `${nome}: a chamada depois da programação`);
-    const prog = await p.locator('.s-heroi a[href="#programacao"]').isVisible();
-    ok(toque ? !prog : prog, `${nome}: ${toque ? 'no celular, uma chamada só no herói' : 'no computador, as duas chamadas no herói'}`);
+    const prog = await p.locator('.vr-abertura a[href="#programacao"]').isVisible();
+    ok(toque ? !prog : prog, `${nome}: ${toque ? 'no celular, uma chamada só na abertura' : 'no computador, as duas chamadas na abertura'}`);
     ok(!/ceia/i.test(await p.locator('main').innerText()), `${nome}: sem ceia na programação`);
-    const ouro = await p.locator('.s-heroi .s-pil.vr-ouro').evaluate(e => [e.textContent, getComputedStyle(e).backgroundColor]).catch(() => null);
-    ok(!!ouro && ouro[0].trim() === 'Garantir meu lugar' && ouro[1] === 'rgb(233, 148, 47)', `${nome}: a chamada principal em laranja`, JSON.stringify(ouro));
-    ok(await p.locator('.s-heroi canvas.vr-fogos.vivo').count() === 1, `${nome}: os fogos de artifício do herói acesos`);
+    const ouro = await p.locator('.vr-abertura .s-pil.vr-ouro').evaluate(e => [e.textContent, getComputedStyle(e).backgroundColor, getComputedStyle(e).color]).catch(() => null);
+    ok(!!ouro && ouro[0].trim() === 'Garantir meu lugar' && ouro[1] === 'rgb(130, 63, 53)' && ouro[2] === 'rgb(255, 244, 230)', `${nome}: a chamada principal no marrom da identidade, letra creme`, JSON.stringify(ouro));
+    /* os fogos da abertura são os da arte: traço fino, dezesseis raios cada, pela metade nas bordas */
+    const raios = await p.locator('.vr-abertura .vr-arte svg.vr-raios').evaluateAll(es => es.map(e => ({ n: e.querySelectorAll('line').length, ve: getComputedStyle(e).display !== 'none', cor: getComputedStyle(e).stroke })));
+    ok(raios.length === 3 && raios.every(r => r.n === 16) && raios.filter(r => r.ve).length >= 2 && raios.every(r => r.cor === 'rgb(164, 84, 63)'),
+      `${nome}: os fogos em traço da arte na abertura`, JSON.stringify(raios));
+    /* A IDENTIDADE DA NOITE (02/12/2026): o creme, o marrom, a letra sem serifa */
+    const idv = await p.evaluate(() => {
+      const cs = (sel, k) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[k] : null; };
+      const serifa = [...document.querySelectorAll('main *')].filter(e => e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && /Instrument Serif/.test(getComputedStyle(e).fontFamily.split(',')[0])).length;
+      const italico = [...document.querySelectorAll('main .s-it, main .s-serifa, main .vr-hora, main .vr-declaracao p')].filter(e => getComputedStyle(e).fontStyle !== 'normal').length;
+      return { abertura: cs('.vr-abertura', 'backgroundColor'), titulo: cs('#t-vr', 'color'), barra: cs('.s-topo', 'backgroundColor'), pe: cs('.s-pe', 'backgroundColor'),
+        raiz: getComputedStyle(document.documentElement).backgroundColor, papel: cs('#reserva', 'backgroundColor'), noite: cs('.s-fim', 'backgroundColor'),
+        tema: document.querySelector('meta[name="theme-color"]')?.content, serifa, italico,
+        voz: cs('#t-vr-2027 .s-it', 'fontWeight'), og: document.querySelector('meta[property="og:image"]')?.content || '' };
+    });
+    ok(idv.abertura === 'rgb(245, 232, 214)' && idv.papel === 'rgb(245, 232, 214)' && idv.titulo === 'rgb(130, 63, 53)' && idv.noite === 'rgb(130, 63, 53)',
+      `${nome}: o creme (#f5e8d6) e o marrom (#823f35) da identidade`, JSON.stringify(idv));
+    ok(idv.barra === 'rgb(130, 63, 53)' && idv.pe === 'rgb(130, 63, 53)' && idv.raiz === 'rgb(130, 63, 53)' && idv.tema === '#823f35',
+      `${nome}: a barra, o pé e a cor do navegador acompanham`, JSON.stringify(idv));
+    ok(idv.serifa === 0 && idv.italico === 0 && idv.voz === '500', `${nome}: sem a serifa itálica da casa; a segunda voz é o Medium`, JSON.stringify(idv));
+    ok(/\/og-virada\.jpg\?v=20261202$/.test(idv.og), `${nome}: o cartão de compartilhar é a arte nova (endereço próprio)`, idv.og);
     await p.screenshot({ path: `${OUT}/${nome}-primeira-tela.png` });
+    const contraste = await contrasteDaAbertura(p);
+    ok(contraste.medidos >= 8 && !contraste.ruins.length, `${nome}: todo texto da abertura se lê em cima da arte (medido no pior ponto do fundo)`, contraste.ruins.join(' | ') || `só ${contraste.medidos} linhas medidas`);
     await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise(r => setTimeout(r, 25)); } scrollTo(0, 0); });
     await esperar(500);
     await p.screenshot({ path: `${OUT}/${nome}-pagina.png`, fullPage: true });
@@ -258,7 +354,31 @@ try {
     await p.goto(`${BASE}/virada`, { waitUntil: 'domcontentloaded' });
     await p.waitForSelector('#t-vr', { timeout: 30000 }); await esperar(2200);
     ok(await p.locator('canvas.vr-faiscas.vivo').count() === 0 && await p.locator('canvas.vr-faiscas').count() === 1, 'menos movimento: as faíscas do fecho ficam apagadas');
-    ok(await p.locator('canvas.vr-fogos').count() === 2, 'menos movimento: os fogos ficam parados (o cartão com um estouro desenhado)');
+    ok(await p.locator('canvas.vr-fogos').count() === 1, 'menos movimento: os fogos do cartão ficam parados (um estouro desenhado)');
+    const parados = await p.locator('svg.vr-raios').evaluateAll(es => es.map(e => [getComputedStyle(e).animationName, getComputedStyle(e).opacity, getComputedStyle(e).transform]));
+    ok(parados.length === 6 && parados.every(a => a[0] === 'none' && a[1] === '1' && a[2] === 'none'), 'menos movimento: os fogos em traço nascem abertos, sem animação', JSON.stringify(parados));
+    await c.close();
+  }
+
+  /* 11 · a identidade é só da Virada: as outras páginas seguem na noite da casa, inclusive
+     quando a pessoa sai da Virada pelo menu, sem recarregar */
+  {
+    const c = await ctx(1440, 900, false);
+    const p = await c.newPage();
+    const casca = () => p.evaluate(() => ({ barra: getComputedStyle(document.querySelector('.s-topo')).backgroundColor, raiz: getComputedStyle(document.documentElement).backgroundColor,
+      acento: getComputedStyle(document.querySelector('.s')).getPropertyValue('--s-acento').trim(), abertura: !!document.querySelector('.vr-abertura') }));
+    await p.goto(`${BASE}/cultos`, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('.s-topo', { timeout: 30000 }); await esperar(800);
+    const fora = await casca();
+    ok(fora.barra === 'rgb(17, 17, 19)' && fora.raiz === 'rgb(17, 17, 19)' && fora.acento === '#e9942f' && !fora.abertura, 'fora da Virada, a casa segue como é (noite e laranja)', JSON.stringify(fora));
+    await p.goto(`${BASE}/virada`, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('#t-vr', { timeout: 30000 }); await esperar(800);
+    const dentro = await casca();
+    await p.locator('.s-topo a.s-logo').click();
+    await p.waitForFunction(() => !document.querySelector('.vr-abertura'), null, { timeout: 20000 }).catch(() => {}); await esperar(800);
+    const saiu = await casca();
+    ok(dentro.barra === 'rgb(130, 63, 53)' && saiu.barra === 'rgb(17, 17, 19)' && saiu.raiz === 'rgb(17, 17, 19)' && saiu.acento === '#e9942f' && !saiu.abertura,
+      'saindo da Virada pelo logo (sem recarregar), a barra volta à noite da casa', JSON.stringify({ dentro, saiu }));
     await c.close();
   }
 } finally { await nav.close(); }

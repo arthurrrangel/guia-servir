@@ -19,9 +19,13 @@
      · "Reserve até [data de encerramento das reservas]": sem a data, a
        reserva pelo site fecha quando as vagas acabam ou quando a noite
        começa (`fechaEm`). A frase só entra na página com a data dele.
-     · "[Inserir endereço completo]" e "Como chego até lá? [Inserir
-       estacionamento...]": ficam fora da página até ele mandar. Nada de
-       endereço achado na internet numa página da igreja.
+     · "[Inserir endereço completo]": veio em 02/12/2026, escrito na arte da
+       identidade da noite (ApVirada.pdf, a primeira tela): "Estrada Roberto
+       Burle Marx, 1245 - Barra de Guaratiba". É o `endereco` daqui. O CEP não
+       está na arte e não entra.
+     · "Como chego até lá? [Inserir estacionamento...]": fica fora da página
+       até ele mandar. Nada de endereço achado na internet numa página da
+       igreja.
      · "Dúvidas: [inserir e-mail ou WhatsApp de contato]": o WhatsApp da
        igreja (lib/igreja.ts), o mesmo de todas as páginas.
    ============================================================================= */
@@ -35,6 +39,8 @@ export const VIRADA = {
   dataLonga: '31 de dezembro de 2026',
   chegada: '19h30',
   local: 'Espaço Bethel',
+  /* 02/12/2026: a rua e o número, como estão na arte da identidade (ApVirada.pdf) */
+  endereco: 'Estrada Roberto Burle Marx, 1245',
   bairro: 'Barra de Guaratiba',
   /* 01/12/2026, "libere até 200 vagas": eram 150. Mudar aqui muda a página
      inteira; no banco é a linha do evento (supabase/118, `virada.eventos`) */

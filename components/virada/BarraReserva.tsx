@@ -4,14 +4,14 @@
 
    No celular, a chamada fica a um toque o tempo todo: uma barra presa ao pé
    da tela com "Garantir meu lugar". Ela só aparece quando nenhuma outra
-   chamada está à vista (a do herói, a do ingresso, o formulário, a do fecho)
+   chamada está à vista (a da abertura, a do ingresso, o formulário, a do fecho)
    e some no rodapé; nunca em cima da faixa de cookies, que tem a vez dela.
    Fora do celular, não existe.
    ============================================================================= */
 import { useEffect, useState } from 'react';
 import { Seta } from '@/components/site/Blocos';
 
-const CHAMADAS = ['.s-heroi .s-acoes', '.vr-ingresso .s-acoes', '.vr-chamada-meio .s-acoes', '#reserva', '.s-fim .s-acoes', '.s-pe'];
+const CHAMADAS = ['.vr-abertura .s-acoes', '.vr-ingresso .s-acoes', '.vr-chamada-meio .s-acoes', '#reserva', '.s-fim .s-acoes', '.s-pe'];
 
 export default function BarraReserva() {
   const [ver, setVer] = useState(false);

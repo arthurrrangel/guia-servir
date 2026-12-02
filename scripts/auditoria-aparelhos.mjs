@@ -28,7 +28,7 @@ const B = `http://localhost:${process.env.PORTA || 3000}`;
 const CHROME = process.env.CHROMIUM || undefined;
 
 const ROTAS = process.argv.slice(2).length ? process.argv.slice(2) : [
-  '/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/privacidade', '/tv', '/tv/8eudNk-fsSo', '/follow',
+  '/', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/sobre', '/privacidade', '/tv', '/tv/8eudNk-fsSo', '/virada', '/follow',
   '/servir', '/servir/onde-me-encaixo',
   '/servir/midia', '/servir/louvor', '/servir/kids', '/servir/servico', '/servir/livraria',
   '/servir/midia/cadastro',
@@ -138,7 +138,16 @@ async function umaLargura([W, H, nome]) {
           if (e.tagName === 'IMG') continue;
           if (e.closest('.pgs, .fila, .rolo, .rolo-p, .chips, .g-pe-cols, [class*="rolo"]')) continue;
           let anc = e.parentElement, dentroDeRolo = false;
-          while (anc && anc !== document.body) { const cs = getComputedStyle(anc); if (/(auto|scroll)/.test(cs.overflowX)) { dentroDeRolo = true; break; } anc = anc.parentElement; }
+          /* 02/12/2026: também sai de propósito o ENFEITE que o próprio bloco corta: os fogos em traço e as
+             formas da abertura da Virada, o letreiro que corre. Vale só para o que está em aria-hidden (enfeite
+             declarado) e tem um pai que corta o que passa (overflow hidden ou clip) sem ele mesmo sair da janela */
+          const enfeite = !!e.closest('[aria-hidden="true"]');
+          while (anc && anc !== document.body) {
+            const cs = getComputedStyle(anc);
+            if (/(auto|scroll)/.test(cs.overflowX)) { dentroDeRolo = true; break; }
+            if (enfeite && /(hidden|clip)/.test(cs.overflowX) && anc.getBoundingClientRect().right <= W + 1) { dentroDeRolo = true; break; }
+            anc = anc.parentElement;
+          }
           if (dentroDeRolo) continue;
           vazando.push(`${seletor(e)} direita=${Math.round(r.right)} "${rot(e)}"`);
           if (vazando.length > 6) break;
@@ -148,7 +157,7 @@ async function umaLargura([W, H, nome]) {
       const cortado = [];
       for (const e of document.querySelectorAll('a, button, .acao, .g-rot, .g-h1, .g-h2, .g-ed, p, li, span')) {
         if (!vis(e)) continue;
-        if (e.closest('.so-leitor')) continue;   // texto só de leitor de tela: caixa de 1px por desenho
+        if (e.closest('.so-leitor, .s-so-leitor')) continue;   // texto só de leitor de tela: caixa de 1px por desenho (os dois nomes da classe)
         const s = getComputedStyle(e);
         if (s.overflow !== 'hidden' && s.overflowX !== 'hidden' && s.textOverflow !== 'ellipsis') {
           /* também pega texto que passa da própria caixa mesmo sem hidden:
@@ -172,7 +181,10 @@ async function umaLargura([W, H, nome]) {
            formulários (aria-hidden, fora da tela, tabIndex -1) e o que mora
            dentro de aria-hidden */
         if (e.closest('[aria-hidden="true"]')) continue;
-        const r = e.getBoundingClientRect();
+        /* 02/12/2026: o rádio ou a caixa de marcar escondida DENTRO do próprio rótulo (o "Sou membro / Sou
+           visitante" da reserva da Virada: a entrada tem 1 px e o rótulo é o botão). Quem se toca é o rótulo: é ele que se mede */
+        const rotulo = e.matches('input[type=radio], input[type=checkbox]') ? e.closest('label') : null;
+        const r = (rotulo || e).getBoundingClientRect();
         if (r.right < 0 || r.left > innerWidth) continue;
         /* a atribuição do mapa é texto corrido (a exceção do WCAG 2.5.8), nas duas contas */
         if (e.closest('.leaflet-control-attribution')) continue;
