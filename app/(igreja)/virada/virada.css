@@ -1,0 +1,260 @@
+/* =============================================================================
+   A VIRADA 2027 (/virada) · 21/11/2026
+   A landing page da noite de 31 de dezembro na identidade do site: as peças
+   de sempre (herói, faixas, passos em serifa, perguntas, fecho) e o que só
+   ela tem: a hora de cada momento em serifa itálica, a declaração de 2027,
+   a lista de "para quem é" e o formulário da reserva com a resposta no lugar.
+   ============================================================================= */
+.s .vr-sep{ opacity:.7 }
+/* celular: só o lugar. Título de quatro linhas, duas pílulas e mais três
+   linhas embaixo empurravam o texto para cima do rosto da foto no celular
+   baixo (iPhone 13 com a barra do Safari: 390 x 664). "Vagas limitadas" e
+   "para quem é" seguem na página, logo abaixo */
+@media(max-width:759px){
+  .s .vr-sep,.s .vr-quebra{ display:none }
+}
+.s .vr-abre{ max-width:980px; margin-inline:auto }
+.s .vr-abre .s-lead{ margin-inline:auto }
+.s .vr-abre .s-lead + .s-lead{ margin-top:clamp(14px,1.6vw,22px) }
+
+/* a programação: a hora em serifa itálica, o nome do momento embaixo dela */
+.s .vr-noite li > b{ display:grid; gap:2px; justify-items:end }
+.s .vr-hora{ font-family:var(--s-serifa); font-style:italic; font-weight:400; font-size:clamp(30px,3.4vw,50px); letter-spacing:-.02em; line-height:1 }
+.s .vr-noite li > div > p{ font-weight:300; font-size:clamp(18px,1.9vw,27px); line-height:1.3; letter-spacing:-.012em; text-wrap:pretty }
+.s .vr-declaracao{ margin:clamp(14px,1.6vw,22px) 0 0; padding-left:clamp(16px,1.8vw,26px); border-left:2px solid var(--s-acento) }
+.s .vr-declaracao p{ font-family:var(--s-serifa); font-style:italic; font-weight:400; font-size:clamp(24px,2.6vw,38px); line-height:1.15; letter-spacing:-.015em; text-wrap:balance }
+/* tablet: uma coluna, tudo começa na esquerda (como os passos de sempre);
+   celular: tudo no eixo, e o traço da declaração vai para cima, no meio */
+@media(max-width:999px){
+  .s .vr-noite li > b{ justify-items:start }
+}
+@media(max-width:759px){
+  .s .vr-noite li > b{ justify-items:center }
+  .s .vr-declaracao{ border-left:0; padding:16px 0 0; background:linear-gradient(var(--s-acento),var(--s-acento)) top center / 56px 2px no-repeat }
+}
+
+/* para quem é */
+.s .vr-lista{ list-style:none; margin:var(--s-respiro, 24px) 0 0; padding:0; display:grid; gap:clamp(14px,1.6vw,20px) }
+.s .vr-lista li{ display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:start; font-weight:300; font-size:clamp(18px,1.6vw,23px); line-height:1.35; letter-spacing:-.012em; text-align:left }
+.s .vr-check{ display:grid; place-items:center; width:28px; height:28px; margin-top:2px; border-radius:50%; background:var(--s-acento); color:#111 }
+.s .vr-check svg{ width:16px; height:16px }
+@media(max-width:759px){
+  .s .vr-lista li{ grid-template-columns:1fr; justify-items:center; gap:8px }
+  .s .vr-check{ margin-top:0 }
+}
+
+/* a reserva */
+.s .vr-reserva .s-cab{ max-width:880px; margin-inline:auto }
+.s .vr-reserva .s-cab .s-lead{ margin-inline:auto }
+.s .vr-form{ max-width:860px; margin-inline:auto; text-align:left }
+.s .vr-vinculo{ border:0; margin:0; padding:0; min-width:0 }
+.s .vr-vinculo legend{ padding:0; margin-bottom:6px; font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--s-mudo) }
+.s .vr-opcoes{ display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.s .vr-opcao{ position:relative; display:block; cursor:pointer }
+.s .vr-opcao input{ position:absolute; opacity:0; width:1px; height:1px }
+.s .vr-opcao span{ display:flex; align-items:center; justify-content:center; height:58px; padding:0 12px; background:#fff; border:1.5px solid var(--s-linha); color:var(--s-tinta); font-weight:400; font-size:clamp(16px,1.4vw,20px); letter-spacing:-.01em; text-transform:none; text-align:center; transition:background var(--s-t),border-color var(--s-t),color var(--s-t) }
+.s .vr-opcao input:checked + span{ background:var(--s-noite); border-color:var(--s-noite); color:var(--s-papel) }
+.s .vr-opcao input:focus-visible + span{ border-color:var(--s-acento); box-shadow:0 0 0 3px var(--s-acento-halo) }
+.s .vr-vinculo[aria-describedby] .vr-opcao span{ border-color:#d9534f }
+.s .vr-isca{ position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden }
+.s .vr-erro-geral{ grid-column:1 / -1; text-align:center }
+.s .vr-enviar{ display:grid; justify-items:center; gap:14px; margin-top:clamp(16px,2vw,24px) }
+.s .vr-enviar .s-micro{ color:var(--s-mudo); text-align:center; max-width:34em }
+.s .vr-enviar .s-micro a{ color:inherit; text-decoration:underline; text-underline-offset:.18em }
+@media(max-width:759px){
+  .s .vr-enviar .s-pil{ width:100% }
+}
+
+/* a resposta toma o lugar do formulário */
+.s .vr-resposta{ max-width:720px; margin:clamp(10px,2vw,24px) auto 0; padding:clamp(28px,4vw,48px) clamp(20px,4vw,48px); background:#fff; border:1.5px solid var(--s-linha); text-align:center; display:grid; justify-items:center; gap:clamp(12px,1.6vw,18px); outline:0 }
+.s .vr-resposta .s-lead{ margin-inline:auto }
+.s .vr-resposta .s-acoes{ margin-top:6px }
+.s .vr-ok{ display:grid; place-items:center; width:56px; height:56px; border-radius:50%; background:var(--s-acento); color:#111 }
+.s .vr-ok svg{ width:28px; height:28px }
+.s .vr-resp-t{ font-weight:800; font-size:clamp(26px,3vw,40px); letter-spacing:-.04em; line-height:1.05; text-wrap:balance }
+
+/* =============================================================================
+   A VIRADA, MAIS COMERCIAL E CHAMATIVA · 21/11/2026 (tarde)
+   Dentro da identidade: as faíscas douradas no herói e no fecho, o ingresso
+   (o cartão claro sobre a noite, com a contagem), a linha do tempo da
+   programação que se acende ao rolar, e a barra da reserva no celular.
+   ============================================================================= */
+/* as faíscas: entre a foto e o texto (no herói, depois do escuro da foto; na
+   faixa de grão, acima do grão e abaixo do conteúdo) */
+.s .vr-faiscas{ position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; opacity:0; transition:opacity 1.4s var(--s-ease) }
+.s .vr-faiscas.vivo{ opacity:1 }
+.s .s-grao > .vr-faiscas{ position:absolute; z-index:0 }
+
+/* o ingresso */
+.s .vr-ingresso{ max-width:1040px; margin-inline:auto }
+.s .vr-ingresso .s-chapeu{ justify-content:center; margin-bottom:clamp(10px,1.4vw,18px) }
+.s .vr-ingresso .s-lead{ margin-top:clamp(12px,1.4vw,18px) }
+.s .vr-fatos{ margin-top:clamp(28px,3.6vw,48px); text-align:left }
+.s .vr-ingresso .s-acoes{ margin-top:clamp(26px,3vw,40px) }
+.s .vr-vagas{ max-width:420px; margin:clamp(18px,2vw,26px) auto 0; display:grid; gap:8px }
+.s .vr-vagas-t{ font-size:15px; font-weight:600; letter-spacing:-.01em; color:var(--s-tinta) }
+.s .vr-vagas.poucas .vr-vagas-t{ color:var(--s-acento-escuro) }
+.s .vr-vagas-barra{ display:block; height:6px; border-radius:99px; background:rgba(20,20,20,.08); overflow:hidden }
+.s .vr-vagas-barra > span{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--s-acento-escuro),var(--s-acento)); transition:width .8s var(--s-ease) }
+
+/* a programação: no computador, a linha do tempo entre a hora e o texto, um
+   ponto por momento; no tablet e no celular, o ponto em cima da hora */
+@media (min-width:1000px){
+  .s .vr-noite{ --vr-gx:clamp(56px,5.4vw,92px); --vr-x:calc((100% - var(--vr-gx)) / 2.6 + var(--vr-gx) / 2); --vr-y:calc(clamp(30px,3.4vw,50px) / 2);
+    grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); column-gap:var(--vr-gx) }
+  .s .vr-noite > li{ position:relative; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); column-gap:var(--vr-gx) }
+  .s .vr-noite > li::before{ content:""; position:absolute; top:calc(var(--vr-y) - 7px); left:calc(var(--vr-x) - 7px); width:14px; height:14px; border-radius:50%; background:var(--s-acento); box-shadow:0 0 0 5px var(--s-areia),0 0 0 6px rgba(233,148,47,.4),0 0 22px 4px rgba(233,148,47,.35); z-index:1 }
+  .s .vr-noite > li:not(:last-child)::after{ content:""; position:absolute; top:var(--vr-y); bottom:calc(-1 * clamp(22px,3vw,40px) - var(--vr-y)); left:calc(var(--vr-x) - 1px); width:2px; border-radius:2px; background:linear-gradient(180deg,var(--s-acento),rgba(233,148,47,.4)); transform-origin:top }
+}
+@supports (grid-template-columns:subgrid){
+  @media (min-width:1000px){ .s .vr-noite > li{ grid-template-columns:subgrid } }
+}
+@media (max-width:999px){
+  .s .vr-noite li > b::before{ content:""; width:10px; height:10px; margin-bottom:10px; border-radius:50%; background:var(--s-acento); box-shadow:0 0 0 4px rgba(233,148,47,.18) }
+}
+/* ao rolar, cada ponto acende e cada trecho da linha se traça (onde o
+   navegador sabe animar pela rolagem; nos outros, tudo já aceso) */
+@supports (animation-timeline:view()){
+  @media (min-width:1000px) and (prefers-reduced-motion:no-preference){
+    .s .vr-noite > li::before{ animation:vr-acende linear both; animation-timeline:view(); animation-range:entry 60% cover 42% }
+    .s .vr-noite > li:not(:last-child)::after{ animation:vr-traca linear both; animation-timeline:view(); animation-range:cover 30% cover 62% }
+  }
+}
+@keyframes vr-acende{ from{ transform:scale(.4); opacity:.3 } to{ transform:scale(1); opacity:1 } }
+@keyframes vr-traca{ from{ transform:scaleY(0) } to{ transform:scaleY(1) } }
+
+/* depois de reservar: a linha das dúvidas embaixo das pílulas */
+.s .vr-resposta .vr-resp-micro{ color:var(--s-mudo) }
+.s .vr-resposta .vr-resp-micro a{ color:inherit; text-decoration:underline; text-underline-offset:.18em }
+
+/* a barra da reserva: só no celular, presa ao pé, entra de baixo */
+.s .vr-barra{ display:none }
+@media (max-width:759px){
+  .s .vr-barra{ display:block; position:fixed; left:0; right:0; bottom:0; z-index:57; padding:10px var(--s-gutter) calc(10px + env(safe-area-inset-bottom,0px));
+    background:rgba(17,17,19,.9); -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); border-top:1px solid rgba(255,255,255,.08);
+    transform:translateY(110%); visibility:hidden; transition:transform var(--s-t) var(--s-ease),visibility 0s linear var(--s-t) }
+  .s .vr-barra.ver{ transform:none; visibility:visible; transition:transform var(--s-t) var(--s-ease),visibility 0s }
+  .s .vr-barra .s-pil{ width:100% }
+}
+@media (prefers-reduced-motion:reduce){
+  .s .vr-barra,.s .vr-barra.ver{ transition:none }
+}
+
+/* "quero mais chamativo e comercialmente atrativo" (21/11/2026, fim da tarde):
+   a chamada principal da noite em laranja (só nesta página), o relógio do
+   ingresso e a faixa de fotos */
+.s .s-pil.vr-ouro{ background:var(--s-acento); color:#141416; border-color:var(--s-acento); font-weight:600; box-shadow:0 12px 32px -10px rgba(233,148,47,.6) }
+@media (hover:hover){
+  .s .s-pil.vr-ouro:hover{ background:#f2a446; border-color:#f2a446; box-shadow:0 16px 36px -10px rgba(233,148,47,.75) }
+}
+.s .vr-ingresso .s-h2.vr-conta-t{ max-width:none; font-size:clamp(26px,3vw,44px) }
+.s .vr-relogio{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(8px,1.2vw,16px); max-width:760px; margin:clamp(18px,2.4vw,30px) auto 0 }
+.s .vr-relogio-c{ display:grid; justify-items:center; gap:8px; padding:clamp(16px,2.4vw,30px) 4px clamp(14px,2vw,24px); border-radius:var(--s-r); background:var(--s-noite); color:var(--s-papel) }
+.s .vr-relogio-c b{ font-weight:800; font-size:clamp(38px,6.4vw,92px); letter-spacing:-.05em; line-height:.9; font-variant-numeric:tabular-nums }
+.s .vr-relogio-c small{ font-size:13px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--s-acento) }
+
+/* =============================================================================
+   "MAIS COMERCIAL AINDA E MAIS CHAMATIVO", "PRA MOBILE PRINCIPALMENTE"
+   (22/11/2026): a luz dourada no herói, o selo que pulsa, a chamada maior no
+   celular, o letreiro, a faixa laranja do ingresso e a chamada do meio.
+   ============================================================================= */
+
+/* o selo da urgência, acima do chapéu */
+.s .vr-selo{ display:inline-flex; align-items:center; gap:9px; justify-self:start; width:max-content; max-width:100%; margin-bottom:clamp(14px,1.8vw,20px);
+  padding:8px 16px 8px 13px; border-radius:999px; background:rgba(233,148,47,.16); border:1px solid rgba(233,148,47,.5);
+  color:#ffd9a8; font-size:15px; font-weight:600; letter-spacing:-.01em; line-height:1.2; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px) }
+.s .vr-selo i{ flex:none; width:9px; height:9px; border-radius:50%; background:var(--s-acento); animation:vr-pulsa 1.8s ease-out infinite }
+@keyframes vr-pulsa{ 0%{ box-shadow:0 0 0 0 rgba(233,148,47,.75) } 70%{ box-shadow:0 0 0 10px rgba(233,148,47,0) } 100%{ box-shadow:0 0 0 0 rgba(233,148,47,0) } }
+@media (max-width:759px){ .s .vr-selo{ justify-self:center; margin-inline:auto } }
+
+/* a chamada: a seta anda no passar do mouse; a do herói pulsa devagar; no
+   celular, as chamadas principais ficam maiores (56 px, todas iguais) */
+.s .s-pil.vr-ouro svg,.s .s-pil.vr-grande svg{ width:18px; height:18px; transition:transform var(--s-t) var(--s-ease) }
+@media (hover:hover){ .s .s-pil.vr-ouro:hover svg,.s .s-pil.vr-grande:hover svg{ transform:translateX(3px) } }
+.s .s-pil.vr-pulso{ animation:vr-pulso-ouro 2.6s ease-out 1.2s infinite }
+@keyframes vr-pulso-ouro{
+  0%{ box-shadow:0 0 0 0 rgba(233,148,47,.6),0 12px 32px -10px rgba(233,148,47,.6) }
+  70%{ box-shadow:0 0 0 16px rgba(233,148,47,0),0 12px 32px -10px rgba(233,148,47,.6) }
+  100%{ box-shadow:0 0 0 0 rgba(233,148,47,0),0 12px 32px -10px rgba(233,148,47,.6) } }
+@media (max-width:759px){
+  .s .s-pil.vr-ouro,.s .s-pil.vr-grande{ height:56px; font-size:18px; font-weight:700 }
+}
+
+/* o letreiro: a faixa que corre com o que a noite tem */
+.s .vr-letreiro{ position:relative; overflow:hidden; background:var(--s-noite); color:var(--s-papel); border-block:1px solid rgba(255,255,255,.08); padding:clamp(14px,1.6vw,20px) 0 }
+.s .vr-letreiro-trilho{ display:flex; width:max-content; animation:vr-corre 42s linear infinite }
+.s .vr-letreiro span{ display:inline-flex; align-items:center; gap:clamp(16px,2vw,28px); padding-right:clamp(16px,2vw,28px); font-weight:800; font-size:clamp(19px,2vw,28px); letter-spacing:-.025em; line-height:1; text-transform:uppercase; white-space:nowrap }
+.s .vr-letreiro i{ flex:none; width:10px; height:10px; border-radius:50%; background:var(--s-acento) }
+@keyframes vr-corre{ to{ transform:translateX(-50%) } }
+
+/* a faixa laranja do ingresso */
+.s .vr-faixa-ouro{ color:var(--s-noite); background-color:var(--s-acento); background-image:radial-gradient(120% 90% at 50% 0%,#f6b45e 0%,var(--s-acento) 48%,#d77d1c 100%); text-align:center; overflow:hidden }
+.s .vr-faixa-ouro .vr-ingresso{ display:grid; justify-items:center; max-width:980px }
+.s .vr-faixa-ouro .s-chapeu{ justify-content:center; margin-bottom:clamp(10px,1.4vw,18px) }
+.s .vr-faixa-ouro .s-chapeu b{ color:var(--s-noite) }
+.s .vr-faixa-ouro .s-chapeu i{ background:var(--s-noite) }
+.s .vr-faixa-ouro .s-h2.vr-conta-t{ color:var(--s-noite) }
+.s .vr-faixa-ouro .s-lead{ color:rgba(17,17,19,.86); margin-top:clamp(16px,1.8vw,24px) }
+.s .vr-faixa-ouro .vr-relogio{ width:100% }
+.s .vr-faixa-ouro .vr-relogio-c{ box-shadow:0 18px 40px -18px rgba(60,30,0,.55) }
+.s .vr-faixa-ouro .s-acoes{ margin-top:clamp(26px,3vw,40px) }
+.s .vr-faixa-ouro .s-pil.preta{ box-shadow:0 16px 36px -14px rgba(40,20,0,.6) }
+.s .vr-faixa-ouro .s-acoes{ width:100% }
+@media (max-width:759px){
+  .s .vr-faixa-ouro .s-acoes .s-pil{ width:100% }
+}
+
+/* a chamada depois da programação */
+.s .vr-chamada-meio{ display:grid; justify-items:center; gap:0; margin:clamp(40px,5vw,72px) auto 0; padding-top:clamp(28px,3.4vw,44px); border-top:1px solid var(--s-linha); max-width:720px; text-align:center }
+.s .vr-chamada-meio .s-lead{ margin:0 auto }
+.s .vr-chamada-meio .s-acoes{ width:100%; margin-top:clamp(18px,2vw,26px) }
+@media (max-width:759px){ .s .vr-chamada-meio .s-acoes .s-pil{ width:100% } }
+
+@media (prefers-reduced-motion:reduce){
+  .s .vr-selo i,.s .s-pil.vr-pulso,.s .vr-letreiro-trilho{ animation:none }
+}
+
+/* =============================================================================
+   "PRECISA SER MAIS CHAMATIVO, FOTOS MELHORES E COMERCIALMENTE AGRESSIVO"
+   (22/11/2026): os fogos de artifício desenhados, os quatro argumentos na
+   faixa laranja, o contador de inscritos ao vivo e os cartões do que a noite
+   tem (três fotos da igreja e o cartão dos fogos).
+   ============================================================================= */
+/* os fogos: no herói, entre a foto e o texto; no cartão, a área inteira */
+.s .vr-fogos{ position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; opacity:0; transition:opacity 1s var(--s-ease) }
+.s .vr-fogos.vivo{ opacity:1 }
+
+/* os quatro argumentos */
+.s .vr-argumentos{ list-style:none; margin:clamp(26px,3.4vw,44px) 0 0; padding:0; width:100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(10px,1.4vw,16px) }
+.s .vr-argumentos li{ display:grid; justify-items:center; align-content:start; gap:8px; padding:clamp(18px,2.2vw,26px) 12px; border-radius:var(--s-r); background:rgba(17,17,19,.92); color:var(--s-papel); text-align:center }
+.s .vr-argumentos svg{ width:30px; height:30px; color:var(--s-acento) }
+.s .vr-argumentos b{ font-weight:800; font-size:clamp(19px,1.8vw,24px); letter-spacing:-.035em; line-height:1.08; text-wrap:balance }
+.s .vr-argumentos span{ font-size:14px; font-weight:400; line-height:1.3; color:rgba(245,245,242,.74) }
+@media (max-width:999px){ .s .vr-argumentos{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+
+/* o contador de inscritos (com a 118): o número em destaque e a barra enchendo */
+.s .vr-inscritos{ width:100%; max-width:560px; margin:clamp(20px,2.6vw,30px) auto 0; display:grid; gap:10px }
+.s .vr-inscritos-t{ font-size:clamp(17px,1.6vw,20px); font-weight:500; color:var(--s-noite) }
+.s .vr-inscritos-t b{ font-weight:800; font-size:1.25em; letter-spacing:-.03em }
+.s .vr-inscritos-barra{ display:block; height:12px; border-radius:99px; background:rgba(17,17,19,.18); overflow:hidden }
+.s .vr-inscritos-barra > span{ display:block; height:100%; border-radius:inherit; background:var(--s-noite); transition:width 1s var(--s-ease) }
+.s .vr-inscritos-max{ font-size:14px; font-weight:600; color:rgba(17,17,19,.78) }
+
+/* os cartões do que a noite tem: foto grande, o nome em cima dela */
+.s .vr-cartoes{ list-style:none; margin:clamp(36px,5vw,72px) auto 0; padding:0; max-width:1180px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,1.6vw,20px) }
+.s .vr-cartao{ position:relative; isolation:isolate; overflow:hidden; aspect-ratio:3/2; border-radius:var(--s-r); background:var(--s-noite); color:var(--s-papel) }
+.s .vr-cartao > img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2 }
+.s .vr-cartao::after{ content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(10,10,12,0) 45%,rgba(10,10,12,.82) 100%) }
+.s .vr-cartao.fogos{ background-image:radial-gradient(120% 100% at 50% 100%,#2a1a0c 0%,var(--s-noite) 62%) }
+.s .vr-cartao.fogos::after{ background:linear-gradient(180deg,rgba(10,10,12,0) 60%,rgba(10,10,12,.6) 100%) }
+.s .vr-cartao-t{ position:absolute; left:clamp(16px,2vw,26px); right:clamp(16px,2vw,26px); bottom:clamp(14px,1.8vw,24px); display:grid; gap:4px; text-align:left }
+.s .vr-cartao-t b{ font-weight:800; font-size:clamp(22px,2.4vw,34px); letter-spacing:-.04em; line-height:1.02; text-wrap:balance }
+.s .vr-cartao-t small{ font-size:15px; font-weight:500; color:var(--s-acento) }
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .s .vr-cartao > img{ transition:transform .9s var(--s-ease) }
+  .s .vr-cartao:hover > img{ transform:scale(1.04) }
+}
+@media (max-width:759px){
+  .s .vr-cartoes{ grid-template-columns:1fr }
+  .s .vr-cartao-t{ text-align:center; justify-items:center }
+}
