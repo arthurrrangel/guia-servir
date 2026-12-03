@@ -360,6 +360,38 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(pDom.acoes.length === 8 && pDom.acoes.every(a => a.tipo === 'reenvio'), 'reenvio do domingo: os oito grupos', JSON.stringify(pDom.acoes.map(a => a.grupo)));
   ok(reenvio(SAB, eSab, { reenviar: false }).acoes.length === 0 && reenvio(DOM, eDom, { reenviar: false }).acoes.length === 0, 'fora da rodada do reenvio, nada sai de novo');
   ok(igual(linhasDoRobo(S, SAB, link).map(l => l.ass), assAntes.sab), 'o `aviso` não entra na assinatura');
+
+  /* 8 · A CÂMERA MÓVEL CHEGA DEPOIS DO ENVIO (migração 122, 02/12/2026): o
+     posto novo entra depois de CÂMERA 2, vale no domingo e no Follow e fica
+     no grupo das câmeras. O que o robô manda de novo: no domingo, a vaga
+     aberta no geral e no Filmagem e Câmeras; no sábado pequeno, só o grupo
+     misto (o posto novo é mais um que não serve). Nos outros grupos, nada. */
+  const movel = { id: 'f12', nome: 'CÂMERA MÓVEL', ordem: 10.5, simultanea: true, ativa: true, tipos: ['domingo', 'follow'] };
+  S.funcoes.push(movel);
+  S.funcoes.sort((a, b) => a.ordem - b.ordem);
+  S.config.grupos.find(g => g.id === 'g5').funcoes.push('f12');
+  ok(igual(funcoesDoDia(S, DOM).map(f => f.nome).slice(8), ['CÂMERA 1', 'CÂMERA 2', 'CÂMERA MÓVEL', 'FILMAGEM 2']), 'a câmera móvel fica junto das câmeras, antes de FILMAGEM 2', funcoesDoDia(S, DOM).map(f => f.nome).join());
+  ok(!funcoesDoDia(S, SAB).some(f => f.nome === 'CÂMERA MÓVEL'), 'no sábado pequeno ela não serve');
+
+  const depois = (d, e) => planoDoDia({ resposta: resp(d), estadoDoDia: e, grupos, primeiraPermitida: false, comecou: false });
+  const aDom = depois(DOM, eDom);
+  ok(igual(aDom.acoes.map(a => [a.tipo, a.grupo]), [['atualizacao', 'Grupo geral'], ['atualizacao', 'Multimídia · Filmagem e Câmeras']]),
+    'domingo já mandado: a versão nova vai no geral e no Filmagem e Câmeras, e em mais nenhum', JSON.stringify(aDom.acoes.map(a => a.grupo)));
+  ok(aDom.acoes.every(a => a.texto.includes('CÂMERA MÓVEL\n*** PRECISO DE ALGUÉM ***')), 'e mostra a câmera móvel como vaga aberta', aDom.acoes[1]?.texto);
+  ok(aDom.acoes[1].texto.indexOf('CÂMERA 2') < aDom.acoes[1].texto.indexOf('CÂMERA MÓVEL') && aDom.acoes[1].texto.indexOf('CÂMERA MÓVEL') < aDom.acoes[1].texto.indexOf('FILMAGEM 2'), 'na ordem: CÂMERA 2, CÂMERA MÓVEL, FILMAGEM 2');
+  const aSab = depois(SAB, eSab);
+  ok(igual(aSab.acoes.map(a => [a.tipo, a.grupo]), [['atualizacao', 'Multimídia · Filmagem e Câmeras']]), 'sábado pequeno já mandado: só o grupo misto recebe a versão nova', JSON.stringify(aSab.acoes.map(a => a.grupo)));
+  ok(aSab.acoes[0].texto.includes('Neste sábado não vamos precisar de CÂMERA 1, CÂMERA 2 e CÂMERA MÓVEL.'), 'dizendo que a câmera móvel também não serve neste sábado', aSab.acoes[0].texto);
+  const lSab2 = linhasDoRobo(S, SAB, link);
+  ok(lSab2[0].ass === assAntes.sab[0] && !lSab2[0].texto.includes('CÂMERA MÓVEL'), 'o geral do sábado pequeno não muda nem cita o posto');
+  ok(['g1', 'g2', 'g3', 'g4', 'g6', 'g7'].every(g => lSab2.find(l => l.gid === g).ass === lSab.find(l => l.gid === g).ass), 'Projeção, Iluminação, Edição, Foto, Head e Transmissão: a mesma assinatura de antes');
+  /* a cobrança não chama ninguém pelo posto vazio */
+  ok(!String(msgConfirmar(S, DOM, link) || '').includes('CÂMERA MÓVEL'), 'a cobrança não fala do posto sem ninguém');
+  /* com alguém escalado e confirmando, a escala diz quem é */
+  S.voluntarios.push({ id: 'vmovel', nome: 'Pessoa Móvel', tel: '', ativo: true, limiteMes: 4, token: 'tokmovel',
+    funcoes: { 'CÂMERA MÓVEL': 'titular' }, conferido: true, confirmadas: { 'CÂMERA MÓVEL': true }, indisponivel: [], disponivel: [] });
+  S.escalas[DOM].slots['CÂMERA MÓVEL'] = { vid: 'vmovel', status: 'pendente', fixo: true };
+  ok(msgEscala(S, DOM, { link }).includes('CÂMERA MÓVEL\nPessoa Móvel (falta confirmar)'), 'com gente no posto, a escala mostra quem é', msgEscala(S, DOM, { link }));
 }
 
 console.log(`sabado-pequeno: ${feitas - falhas}/${feitas}`);
