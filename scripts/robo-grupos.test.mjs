@@ -66,6 +66,10 @@ ok(funcoesDoDia(S, d).length === 5, 'o domingo tem os cinco postos', String(func
     ok(li.ass === assinaturaDoEnvio(S, d, x.grupo), `grupo ${x.grupo.nome}: a assinatura da tela`);
     ok(li.vazio === !x.funcoes.length, `grupo ${x.grupo.nome}: vazio quando não tem função no dia`);
   }
+  /* 02/12/2026 · `aviso` (a frase de quem não serve no dia) existe em toda
+     linha e é falso em dia de escala completa: o reenvio diário do robô
+     manda de novo todas elas */
+  ok(l.every(x => x.aviso === false), 'nenhuma linha é só aviso num domingo de escala completa', JSON.stringify(l.map(x => [x.nome, x.aviso])));
   ok(l.every(x => !x.texto.includes('tok')), 'nenhum link pessoal (token) nas mensagens de grupo');
   ok(l[0].texto.includes(link), 'o link do ministério fecha a mensagem');
 }

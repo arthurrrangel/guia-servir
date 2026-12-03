@@ -17,6 +17,11 @@
    já saiu fica gravado e não sai de novo. `relatorio` diz, por data, o que
    aconteceu em cada grupo (é o que o líder vê depois de apertar o botão).
 
+   O REENVIO DIÁRIO (02/12/2026): nas rodadas marcadas `reenviar`, a escala
+   que não mudou sai de novo, uma vez por dia em cada grupo, até o dia do
+   culto (regras.mjs). O pedido do botão não reenvia: grupo que já tem a
+   escala continua respondendo "já estava".
+
    `soDatas`: só estas datas (o pedido do botão é de um dia só; sem isto, a
    rodada também mandaria o que ficou para trás em outros dias). `cfg` é a
    configuração de UM ministério (regras.mjs, configDoMinisterio), e
@@ -52,15 +57,24 @@ export async function executarRodada({
   let incompleta = null;
 
   /* posta com o estado gravado antes e depois. `registros` diz onde fica a
-     marca de cada envio: [{ pai, chave, novo(id) }]. Devolve 'ok', ou o
-     motivo para PARAR a rodada (o resto sai na próxima tentativa, sem
-     repetir o que já saiu) */
+     marca de cada envio: [{ pai, chave, novo(id), incerto?(erro) }]. Devolve
+     'ok', ou o motivo para PARAR a rodada (o resto sai na próxima tentativa,
+     sem repetir o que já saiu).
+
+     `incerto(erro)` (02/12/2026, o reenvio diário): como fica o registro
+     enquanto a mensagem está saindo e se ela ficar incerta. Sem ele, o de
+     sempre: o envio inteiro vira "incerto" e para até alguém conferir. O
+     reenvio usa: a escala de antes continua no grupo, então o registro segue
+     "postado" e só o reenvio de hoje fica marcado como incerto (não se
+     repete no mesmo dia; amanhã sai de novo). */
   async function postarEGravar(alvo, texto, mentions, registros, rotulo) {
     await pausaEntreMensagens();
     if (pausado()) { log('PAUSADO no meio da rodada'); return 'pausado'; }
     const antes = registros.map((r) => r.pai[r.chave]);
     const voltar = () => registros.forEach((r, i) => { if (antes[i] === undefined) delete r.pai[r.chave]; else r.pai[r.chave] = antes[i]; });
-    for (const r of registros) r.pai[r.chave] = { ...r.novo(null), situacao: 'incerto', erro: PAROU_NO_MEIO };
+    const marcaIncerta = (r, erro) => (r.incerto ? r.incerto(erro) : { ...r.novo(null), situacao: 'incerto', erro });
+    const ehReenvio = registros.some((r) => r.incerto);
+    for (const r of registros) r.pai[r.chave] = marcaIncerta(r, PAROU_NO_MEIO);
     try { salvar(); } catch (e) {
       voltar();
       avisar(`Não consegui gravar o estado do robô (${e.message}). Nada sai até isso ser resolvido.`, 'gravar');
@@ -77,14 +91,16 @@ export async function executarRodada({
         return 'antes';
       }
       const erro = String(e.message).slice(0, 160);
-      for (const r of registros) r.pai[r.chave] = { ...r.novo(null), situacao: 'incerto', erro };
+      for (const r of registros) r.pai[r.chave] = marcaIncerta(r, erro);
       try { salvar(); } catch { /* já está incerto no disco */ }
       if (e.fase === 'recusado') {
         pausar(`o WhatsApp recusou a mensagem em ${rotulo} (${e.message})`);
         avisar(`O WhatsApp RECUSOU a mensagem em ${rotulo} (${e.message}). Pausei o robô: nada mais sai até alguém conferir o número da igreja.`, `recusado:${rotulo}`);
         return 'recusado';
       }
-      avisar(`Envio INCERTO em ${rotulo} (${e.message}). Não repito sozinho: confira o grupo.`, `incerto:${rotulo}`);
+      avisar(ehReenvio
+        ? `Reenvio INCERTO em ${rotulo} (${e.message}). Não repito hoje; a escala de antes continua no grupo.`
+        : `Envio INCERTO em ${rotulo} (${e.message}). Não repito sozinho: confira o grupo.`, `incerto:${rotulo}`);
       return 'durante';
     }
     try { salvar(); } catch (e) {
@@ -130,8 +146,12 @@ export async function executarRodada({
     if (!permitida && momento != null && momento < inicioMs && !Object.keys(estadoDoDia).length && !comecou) {
       log(`${data}: a hora de mandar esta escala foi antes de o robô começar; fica com quem já mandava`);
     }
+    /* 02/12/2026 · o reenvio diário até o dia do culto (regras.mjs): só nas
+       rodadas marcadas, só nas escalas que o ministério pede */
+    const reenviar = R.reenviarNestaRodada({ cfg, rodada, data, diasAte: n, hora: resp.culto.hora, agora });
     const plano = R.planoDoDia({
       resposta: resp, estadoDoDia, grupos: cfg.grupos, comecou, primeiraPermitida: permitida, maxVersoes: cfg.maxVersoes,
+      reenviar, hoje: agora.data,
     });
     for (const a of plano.avisos) avisar(`${data}: ${a.texto}`, `${data}:${a.chave}`);
     relatorio[data].avisos = plano.avisos.map((a) => a.texto);
@@ -156,11 +176,19 @@ export async function executarRodada({
         log(`${data}: o culto começou no meio da rodada; o resto não sai`);
         break;
       }
-      const versao = (estadoDoDia[acao.gid]?.versao || 0) + 1;
-      const r = await postarEGravar(alvo, acao.texto, [], [{
-        pai: estadoDoDia, chave: acao.gid,
-        novo: (id) => ({ ass: acao.ass, em: agoraIso(), versao, grupo: acao.grupo, id }),
-      }], `${data} ${acao.grupo}`);
+      const atual = estadoDoDia[acao.gid];
+      const versao = (atual?.versao || 0) + 1;
+      /* o reenvio guarda o registro da postagem como está (assinatura, hora
+         e versão) e anota ao lado: quando saiu de novo e quantas vezes */
+      const vezes = atual?.reenvio?.vezes || 0;
+      const registro = acao.tipo === 'reenvio'
+        ? {
+          pai: estadoDoDia, chave: acao.gid,
+          novo: (id) => ({ ...atual, reenvio: { em: agoraIso(), vezes: vezes + 1, id } }),
+          incerto: (erro) => ({ ...atual, reenvio: { em: agoraIso(), vezes, incerto: erro } }),
+        }
+        : { pai: estadoDoDia, chave: acao.gid, novo: (id) => ({ ass: acao.ass, em: agoraIso(), versao, grupo: acao.grupo, id }) };
+      const r = await postarEGravar(alvo, acao.texto, [], [registro], `${data} ${acao.grupo}${acao.tipo === 'reenvio' ? ' (reenvio)' : ''}`);
       if (r === 'ok') { log(`${data} ${acao.tipo} → ${acao.grupo}: postado`, JSON.stringify(R.resumoSemDados(acao.texto))); continue; }
       fechar();
       if (r === 'pausado' || r === 'recusado') return { completa: true, motivo: r, relatorio };

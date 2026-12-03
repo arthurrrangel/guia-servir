@@ -74,6 +74,7 @@ const rota = (data) => JSON.parse(JSON.stringify(
   ok(r.culto.hora === IGREJA.followHora && R.horaDoCulto(r.culto.hora) !== null, 'a hora do Follow vem num formato que o robô lê', String(r.culto.hora));
   ok(R.horaDoCulto(rota(DOM).culto.hora) === R.horaDoCulto(IGREJA.cultoHora), 'a hora do domingo também');
   ok(r.linhas.every(l => typeof l.gid === 'string' && typeof l.ass === 'string' && typeof l.vazio === 'boolean'), 'cada linha com gid, assinatura e vazio');
+  ok(r.linhas.every(l => typeof l.aviso === 'boolean'), 'e com `aviso` (02/12: o reenvio diário não repete a frase de quem não serve)', JSON.stringify(r.linhas.map(l => l.aviso)));
   ok(r.linhas.filter(l => !l.vazio).every(l => CONFIG.grupos[l.nome]), 'toda linha com texto tem grupo na tabela do robô',
     JSON.stringify(r.linhas.map(l => l.nome)));
   const vazio = rota('2026-11-07');

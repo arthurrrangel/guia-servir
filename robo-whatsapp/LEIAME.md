@@ -1,15 +1,17 @@
 # Robô do WhatsApp da escala
 
 Posta a escala nos grupos do WhatsApp pelo número da igreja
-(+55 21 97297-6946). Roda sozinho, como serviço: primeiro no MacBook do Arthur
-(macOS, launchd) e, desde 29/10/2026, num servidor sempre ligado (Linux,
-systemd). Veja "No servidor", abaixo.
+(+55 21 97297-6946). Roda sozinho, como serviço, no MacBook do Arthur (macOS,
+launchd). Em 29/10/2026 ficou pronto para um servidor sempre ligado (Linux,
+systemd; veja "No servidor", abaixo), mas a mudança não foi feita: conferido
+em 02/12/2026, o serviço continua no Mac.
 Decisões do Arthur em 26/10/2026: "tá tudo liberado, eu quero tudo
 automatizado"; depois, "Gostaria de na aba do sistema ter a opção de
 disparar escala, através desse robo" e "Para todos os ministérios".
 
 - **Mídia**: sai sozinha nos 8 grupos da Multimídia (horários abaixo) e cobra
-  no Multimídia · Geral, com @, quem ainda não confirmou. Também a pedido.
+  no Multimídia · Geral, com @, quem ainda não confirmou. Também a pedido. E,
+  nas escalas pedidas, sai de novo todo dia até o culto (o reenvio, abaixo).
 - **Louvor e Connect**: só a pedido, pelo botão do sistema (o Arthur desligou
   o envio automático do Louvor em 16/10).
 - **GUIA Kids e Livraria**: sem grupo na tabela; o botão diz isso.
@@ -41,6 +43,36 @@ robô não pegou em 30 minutos vence sem mandar nada.
   mudança. No máximo 4 versões da mesma escala no mesmo grupo.
 - **Mac dormindo na hora**: a rodada ainda roda até 1h30 depois; passou disso,
   o que ficou para trás sai na rodada seguinte.
+
+## O reenvio até o dia do culto (desde 02/12/2026)
+
+Pedido do Arthur, na quarta 02/12, depois de mandar pelo botão o Follow de
+05/12 e o domingo de 06/12: "disparar amanha novamente sexta e sabado ate o
+dia do culto da multimidia".
+
+- A escala que já está no grupo e não mudou **sai de novo, inteira, uma vez
+  por dia, às 12:00**, até o dia do culto. Se o Mac estiver fora do ar ao
+  meio-dia, sai às 19:58.
+- **Quais escalas**: as de `reenvio.datas`, na Mídia (`config.mjs`). Hoje, só
+  as do pedido: 05/12 e 06/12. Para valer toda semana, `sempre: true` (só com
+  o sim do Arthur).
+- **Quando**: de 3 dias antes do culto em diante. No dia do culto, só com 3
+  horas de folga: o Follow das 19h ainda sai ao meio-dia de sábado; o domingo
+  das 10h não sai de novo no domingo.
+- **Uma vez por dia em cada grupo**: o grupo que já recebeu a escala hoje (a
+  primeira postagem, uma troca ou um reenvio) fica para amanhã.
+- **A frase de quem não serve** ("neste sábado não vamos precisar de
+  PROJEÇÃO") não se repete: sai uma vez só.
+- **Não é versão nova**: não conta nas 4 versões e não mexe na cobrança, que
+  continua às 12:00 e às 19:58 como antes (ao meio-dia ela vai depois das
+  escalas).
+- **Reenvio incerto** não trava o grupo: não repete no mesmo dia, e no dia
+  seguinte sai de novo.
+- O botão do sistema e o `--mandar-agora` **não** reenviam: grupo que já tem a
+  escala continua respondendo "já estava".
+
+Para desligar: tire o `reenvio` da Mídia em `config.mjs` e rode o
+`configurar.command`.
 
 O texto é sempre o do "Mandar nos grupos" e do "Cobrar confirmação" do
 sistema (guiaservir.com): o robô não escreve nada por conta própria.
@@ -79,8 +111,8 @@ mais sai até alguém conferir o número da igreja e rodar o `retomar.command`.
 
 ## Comandos (no Terminal, dentro de `~/robo-whatsapp-guia`)
 
-- `node robo.mjs --status`: conexão, grupos, último envio, avisos.
-- `node robo.mjs --ensaio [louvor|servico] [AAAA-MM-DD]`: lê a escala (dos próximos 7 dias, ou do dia) e diz o que faria, sem mandar nada. Sem ministério, a Mídia.
+- `node robo.mjs --status`: conexão, grupos, último envio (e quantas vezes cada grupo recebeu a escala de novo), avisos.
+- `node robo.mjs --ensaio [louvor|servico] [AAAA-MM-DD]`: lê a escala (dos próximos 7 dias, ou do dia) e diz o que faria, sem mandar nada. Sem ministério, a Mídia. Na escala já postada, diz se ela ainda sai de novo.
 - `node robo.mjs --mandar-agora AAAA-MM-DD [louvor|servico]`: o mesmo que o botão, pelo Terminal. Na Mídia, depois disso o robô repõe as trocas dela todo dia; a cobrança com @ continua só nos 2 dias antes do culto.
 - `node robo.mjs --a-partir-de AAAA-MM-DDTHH:MM-03:00`: de quando o robô cuida das escalas.
 - `./configurar.command`: reinstala, confere o segredo, pareia de novo se precisar e religa o serviço.

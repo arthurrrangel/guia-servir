@@ -27,7 +27,12 @@ import {
   convidadoNoPosto, mensagemDoGrupo,
 } from './engine';
 
-export type LinhaDoRobo = { gid: string; nome: string; texto: string; ass: string; vazio: boolean };
+/* `aviso` (02/12/2026): a linha é só a frase escrita do grupo que não serve
+   no dia ("neste sábado não vamos precisar de PROJEÇÃO"), e não uma escala.
+   O robô usa no reenvio diário até o culto: a escala sai de novo todo dia, a
+   frase de quem não serve sai uma vez só (robo-whatsapp/regras.mjs). Não
+   entra na assinatura: nada do que já foi mandado muda. */
+export type LinhaDoRobo = { gid: string; nome: string; texto: string; ass: string; vazio: boolean; aviso: boolean };
 export type Mencao = { nome: string; telefone: string };
 export type CobrancaDoRobo = { texto: string; mencoes: Mencao[]; pendentes: number };
 
@@ -51,10 +56,10 @@ export function preenchidosDoDia(S: Estado, d: string): number {
    também sabe a linha escrita do sábado pequeno */
 export function linhasDoRobo(S: Estado, d: string, link: string): LinhaDoRobo[] {
   return [
-    { gid: 'geral', nome: 'Grupo geral', texto: msgEscala(S, d, { link }), ass: assinaturaDoEnvio(S, d), vazio: false },
+    { gid: 'geral', nome: 'Grupo geral', texto: msgEscala(S, d, { link }), ass: assinaturaDoEnvio(S, d), vazio: false, aviso: false },
     ...gruposDoDia(S, d).map(x => {
       const m = mensagemDoGrupo(S, d, x, link);
-      return { gid: x.grupo.id, nome: x.grupo.nome, texto: m.texto, ass: m.ass, vazio: m.vazio };
+      return { gid: x.grupo.id, nome: x.grupo.nome, texto: m.texto, ass: m.ass, vazio: m.vazio, aviso: m.linha };
     }),
   ];
 }

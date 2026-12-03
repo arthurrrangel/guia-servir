@@ -9,6 +9,9 @@
    através desse robo" e "Para todos os ministérios". O serviço passa a cada
    30 s no sistema e atende o botão "Mandar agora pelo robô" de qualquer
    ministério da tabela (config.mjs; pedidos.mjs).
+   02/12/2026: "disparar amanha novamente sexta e sabado ate o dia do culto".
+   A escala que já está no grupo sai de novo uma vez por dia, até o dia do
+   culto, nas escalas que a configuração pede (regras.mjs, o reenvio).
 
    Modos:
      node robo.mjs                  o serviço (o launchd chama assim)
@@ -252,6 +255,11 @@ function pareado() {
 }
 
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+/* as rodadas do reenvio diário: a primeira manda, as outras só o que faltou */
+const horasDoReenvio = () => {
+  const hs = CONFIG.rodadas.filter((r) => r.reenviar).map((r) => r.hhmm);
+  return hs.length > 1 ? `${hs[0]}; se o Mac estiver fora do ar, ${hs.slice(1).join(' ou ')}` : hs[0] || 'sem rodada marcada';
+};
 const ehDaIgreja = (conta) => !!conta && R.variantesBR(CONFIG.numeroDaIgreja).includes(conta);
 
 /* ------------------------------------------------------------- ensaio --- */
@@ -282,7 +290,12 @@ async function ensaio(segredo, slug, datas) {
           : e?.situacao === 'incerto' ? 'INCERTO: parado até conferir'
             : !e ? (!cfgM.automatico ? 'sai quando a liderança apertar o botão' : dono ? `primeira postagem em ${quando}` : `não é do robô (a hora de sair, ${quando}, foi antes de ele começar)`)
               : e.ass !== l.ass ? (cfgM.automatico ? 'mudou depois do envio: vai a versão nova na próxima rodada' : 'mudou depois do envio: vai a versão nova no próximo pedido') : `já postado (${e.em.slice(0, 16)})`;
-      console.log(`  ${l.nome} → ${grupo || '?'} · ${r.linhas} linhas, ${r.caracteres} caracteres · ${situacao}`);
+      /* o reenvio diário (regras.mjs): o que esta linha ainda faz até o culto */
+      const jaPostado = !!e && e.situacao !== 'incerto' && e.ass === l.ass && !l.vazio && !!grupo;
+      const reenvio = !jaPostado || !R.reenvioLigado(cfgM, data) ? ''
+        : l.aviso ? ' · frase de quem não serve no dia: não sai de novo'
+          : ` · sai de novo uma vez por dia (${horasDoReenvio()}) até o culto${e.reenvio?.vezes ? `; já saiu de novo ${e.reenvio.vezes}×, a última em ${String(e.reenvio.em).slice(0, 16)}` : ''}${e.reenvio?.incerto ? ' (o último ficou incerto)' : ''}`;
+      console.log(`  ${l.nome} → ${grupo || '?'} · ${r.linhas} linhas, ${r.caracteres} caracteres · ${situacao}${reenvio}`);
     }
     if (resp.cobranca && cfgM.grupoDaCobranca) {
       console.log(`  cobrança: ${resp.cobranca.pendentes} ${resp.cobranca.pendentes === 1 ? 'pessoa falta' : 'pessoas faltam'} confirmar, ${resp.cobranca.mencoes.length} com telefone para o @`);
@@ -576,6 +589,9 @@ async function servico(segredo) {
     }
   };
   log(`serviço no ar · ${Object.entries(CONFIG.ministerios).map(([k, m]) => `${k}${m.automatico ? ' (sozinho)' : ' (a pedido)'}`).join(', ')} · rodadas ${CONFIG.rodadas.map((r) => r.hhmm).join(', ')}`);
+  for (const [k, m] of Object.entries(CONFIG.ministerios)) {
+    if (m.reenvio) log(`reenvio diário · ${k} · ${m.reenvio.sempre === true ? 'toda escala' : `escalas de ${(m.reenvio.datas || []).join(', ') || 'nenhum dia'}`} · ${horasDoReenvio()}`);
+  }
   setInterval(tick, 30000);
   setTimeout(tick, 15000);
   /* com uma rodada ou um pedido em andamento (minutos), o tick está ocupado:
@@ -791,7 +807,7 @@ function mostrarStatus() {
     ultimaRodada: st?.ultimaRodada ?? null, proximaRodada: st?.proximaRodada ?? null, grupos: st?.grupos ?? null,
     envios: e ? Object.fromEntries(Object.keys(CONFIG.ministerios).map((slug) => [slug,
       Object.fromEntries(Object.entries(R.visaoDoMinisterio(e, slug, CONFIG.principal).envios).map(([d, g]) => [d,
-        Object.entries(g).map(([gid, x]) => `${x.grupo} (${gid}): ${x.situacao} v${x.versao}${x.erro ? ' · ' + x.erro : ''}`)]))])) : null,
+        Object.entries(g).map(([gid, x]) => `${x.grupo} (${gid}): ${x.situacao} v${x.versao}${x.reenvio ? ` · de novo ${x.reenvio.vezes}× (${String(x.reenvio.em).slice(0, 16)}${x.reenvio.incerto ? ', o último incerto' : ''})` : ''}${x.erro ? ' · ' + x.erro : ''}`)]))])) : null,
     cobrancas: e?.cobrancas ?? null, rodadas: e?.rodadas ?? null,
     pedidosDoBotao: e ? Object.entries(e.pedidos || {}).map(([id, p]) => `${id.slice(0, 8)} ${p.em?.slice(0, 16)} ${p.status}: ${p.resultado?.resumo || ''}`) : null,
     relatosParaOSistema: e ? (e.relatos || []).length : null,

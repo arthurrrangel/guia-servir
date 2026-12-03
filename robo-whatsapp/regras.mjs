@@ -92,6 +92,60 @@ export function primeiraPermitida(diasAte, rodada, antecedencia, momentoMs = nul
   return diasAte < antecedencia || !!rodada.primeira;
 }
 
+/* O REENVIO ATÉ O DIA DO CULTO · 02/12/2026.
+
+   O Arthur, na quarta 02/12, depois de mandar pelo botão as escalas do
+   Follow (05/12) e do domingo (06/12): "Sobre as escalas do follow sabado e
+   domingo disparar amanha novamente sexta e sabado ate o dia do culto da
+   multimidia". Era a terceira semana com o mesmo pedido (20/11: "2x por dia
+   até o domingo"; 26/11: "disparadas até os dias dos cultos"), e o robô não
+   tinha como: escala que não mudou nunca saía de novo.
+
+   Agora a escala que já está no grupo volta a sair INTEIRA, uma vez por dia,
+   nas rodadas marcadas `reenviar` (config.mjs), até o dia do culto:
+   · só nas escalas que o ministério pede (`reenvio.datas`, ou `sempre`);
+   · só de `reenvioDiasAntes` dias antes do culto em diante;
+   · no dia do culto, só com `reenvioAteHorasAntes` horas de folga (em cima
+     da hora, a escala de novo não ajuda ninguém);
+   · uma vez por dia em cada grupo: o grupo que já viu a escala hoje (a
+     primeira postagem, uma versão nova ou um reenvio) fica para amanhã. Por
+     isso mais de uma rodada pode ser marcada: a primeira do dia manda, e a
+     seguinte só manda o que a primeira não conseguiu (Mac fora do ar);
+   · a frase escrita do grupo que não serve no dia ("neste sábado não vamos
+     precisar de PROJEÇÃO", `aviso` na resposta do sistema) sai uma vez só:
+     repetir todo dia "não vamos precisar de você" é barulho.
+   O DIA É O DE BRASÍLIA: a escala mandada na quarta às 23:25 é "ontem" na
+   quinta ao meio-dia, embora em UTC as duas horas caiam no mesmo dia.
+
+   O reenvio não é versão nova: não conta no limite de versões e não mexe na
+   assinatura nem na hora da postagem (`em`, de onde a cobrança conta as 6
+   horas). Fica ao lado, em `reenvio: { em, vezes, id }`. */
+export function reenvioLigado(cfg, data) {
+  const r = cfg?.reenvio;
+  if (!r || typeof r !== 'object') return false;
+  return r.sempre === true || (Array.isArray(r.datas) && r.datas.includes(data));
+}
+
+/* a escala deste culto entra no reenvio desta rodada? */
+export function reenviarNestaRodada({ cfg, rodada, data, diasAte, hora, agora }) {
+  if (!rodada?.reenviar || !reenvioLigado(cfg, data)) return false;
+  if (!(diasAte >= 0 && diasAte <= (cfg.reenvioDiasAntes ?? 3))) return false;
+  const h = horaDoCulto(hora);
+  if (diasAte === 0 && h !== null && h - agora.min < (cfg.reenvioAteHorasAntes ?? 3) * 60) return false;
+  return true;
+}
+
+/* o dia (de Brasília) em que a escala apareceu no grupo pela última vez: a
+   postagem, a versão nova ou o reenvio (mesmo o que ficou incerto: não se
+   tenta duas vezes no mesmo dia) */
+export function ultimaVezNoGrupo(e) {
+  const dias = [e?.em, e?.reenvio?.em]
+    .map((iso) => Date.parse(iso || ''))
+    .filter((ms) => Number.isFinite(ms))
+    .map((ms) => agoraSP(new Date(ms)).data);
+  return dias.sort().pop() || null;
+}
+
 /* nome de grupo: igual depois de juntar acentos e espaços, nunca "parecido" */
 export function mesmoNome(a, b) {
   const n = (s) => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -120,9 +174,11 @@ export function conferirFixos(mapa, fixos = {}) {
 }
 
 /* O QUE POSTAR DE UM DIA. `primeiraPermitida`: se a escala deste dia pode
-   sair pela primeira vez nesta rodada. Devolve as ações e os avisos (cada
-   aviso com uma chave, para o Arthur não receber o mesmo a cada rodada). */
-export function planoDoDia({ resposta, estadoDoDia = {}, grupos, primeiraPermitida, comecou, maxVersoes = 4 }) {
+   sair pela primeira vez nesta rodada. `reenviar` (com `hoje`, o dia de
+   Brasília): esta rodada manda de novo a escala que não mudou, no grupo que
+   ainda não a viu hoje (reenviarNestaRodada). Devolve as ações e os avisos
+   (cada aviso com uma chave, para o Arthur não receber o mesmo a cada rodada). */
+export function planoDoDia({ resposta, estadoDoDia = {}, grupos, primeiraPermitida, comecou, maxVersoes = 4, reenviar = false, hoje = null }) {
   const acoes = [];
   const avisos = [];
   if (!resposta?.ok || !resposta.culto?.preenchidos || comecou) return { acoes, avisos };
@@ -144,7 +200,14 @@ export function planoDoDia({ resposta, estadoDoDia = {}, grupos, primeiraPermiti
       if (primeiraPermitida) acoes.push({ tipo: 'primeira', gid: l.gid, grupo, texto: l.texto, ass: l.ass });
       continue;
     }
-    if (e.ass === l.ass) continue;
+    if (e.ass === l.ass) {
+      /* a mesma escala: só volta a sair no reenvio diário, uma vez por dia,
+         e nunca a frase escrita do grupo que não serve */
+      if (reenviar && hoje && !l.aviso && e.situacao === 'postado' && (ultimaVezNoGrupo(e) || '') < hoje) {
+        acoes.push({ tipo: 'reenvio', gid: l.gid, grupo, texto: l.texto, ass: l.ass });
+      }
+      continue;
+    }
     if ((e.versao || 1) >= maxVersoes) {
       avisos.push({ chave: `versoes:${l.gid}`, texto: `${grupo}: mudou de novo depois de ${e.versao} versões. O robô não manda mais esta escala; mande pelo sistema se precisar.` });
       continue;
@@ -310,6 +373,18 @@ export function conferirConfig(cfg) {
     if (m.automatico) {
       if (slug !== cfg.principal) erros.push(`${slug}: só o ministério principal (${cfg.principal}) sai sozinho`);
       if (!m.grupoDaCobranca || !Object.values(m.grupos || {}).includes(m.grupoDaCobranca)) erros.push(`${slug}: o grupo da cobrança precisa ser um dos grupos dele`);
+    }
+    /* o reenvio diário sai nas rodadas, e as rodadas são só do ministério que
+       sai sozinho: em outro, ou sem rodada marcada, ele ficaria escrito na
+       configuração sem nunca acontecer */
+    if (m.reenvio != null) {
+      const r = m.reenvio;
+      if (typeof r !== 'object' || Array.isArray(r)) erros.push(`${slug}: o reenvio precisa ser { sempre, datas }`);
+      else {
+        if (!m.automatico) erros.push(`${slug}: o reenvio diário só existe no ministério que sai sozinho`);
+        if (r.datas != null && (!Array.isArray(r.datas) || r.datas.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(String(d))))) erros.push(`${slug}: as datas do reenvio precisam ser AAAA-MM-DD`);
+        if (!(cfg.rodadas || []).some((x) => x.reenviar)) erros.push(`${slug}: o reenvio pede ao menos uma rodada marcada "reenviar"`);
+      }
     }
   }
   return erros;

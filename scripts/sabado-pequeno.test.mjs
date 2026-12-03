@@ -327,5 +327,40 @@ const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   ok(pl.length === LIGADO.config.plantaoQtd && pl.every(id => daFotoEFilmagem.includes(id)), 'o sorteio do sábado pequeno põe o plantão de foto ou filmagem', JSON.stringify(pl));
 }
 
+/* 7 · O REENVIO ATÉ O DIA DO CULTO (02/12/2026) -----------------------------
+   O Arthur: "disparar amanha novamente sexta e sabado ate o dia do culto".
+   O robô manda de novo, uma vez por dia, a escala que não mudou
+   (robo-whatsapp/regras.mjs). No sábado pequeno, a frase dos grupos que não
+   servem ("não vamos precisar de PROJEÇÃO") não se repete: a rota marca
+   essas linhas com `aviso`. */
+{
+  const S = midia();
+  S.config.sabadoPequeno = novoSabadoPequeno(S, { postos: PEQUENA, padrao: 'pequeno' }, HOJE);
+  const grupos = Object.fromEntries(['Grupo geral', ...S.config.grupos.map(g => g.nome)].map(n => [n, n]));
+  const ontem = '2026-12-10T02:22:08.000Z';   /* quarta 09/12, 23:22 de Brasília */
+  const mandado = (d) => Object.fromEntries(linhasDoRobo(S, d, link).filter(l => !l.vazio)
+    .map(l => [l.gid, { situacao: 'postado', ass: l.ass, versao: 1, em: ontem }]));
+  const resp = (d) => respostaDoRobo(S, d, { slug: 'midia', nome: 'Mídia' }, link, '10h', '19h');
+  const SAB = '2026-12-12', DOM = '2026-12-13';
+  gerarDia(S, SAB); gerarDia(S, DOM);
+
+  const lSab = linhasDoRobo(S, SAB, link);
+  ok(igual(lSab.filter(l => l.aviso).map(l => l.gid), ['g1', 'g2', 'g3', 'g6', 'g7']), 'sábado pequeno: os cinco grupos que não servem vêm marcados como aviso', JSON.stringify(lSab.map(l => [l.gid, l.aviso])));
+  ok(lSab.filter(l => !l.aviso).map(l => l.nome).join() === 'Grupo geral,Multimídia · Foto,Multimídia · Filmagem e Câmeras', 'o geral, a Foto e o grupo misto são escala', lSab.filter(l => !l.aviso).map(l => l.nome).join());
+  ok(linhasDoRobo(S, DOM, link).every(l => l.aviso === false), 'domingo: nenhuma linha é aviso');
+
+  const eSab = mandado(SAB), eDom = mandado(DOM);
+  const assAntes = { sab: lSab.map(l => l.ass), dom: linhasDoRobo(S, DOM, link).map(l => l.ass) };
+  const reenvio = (d, e, extra = {}) => planoDoDia({ resposta: resp(d), estadoDoDia: e, grupos, primeiraPermitida: false, comecou: false, reenviar: true, hoje: '2026-12-10', ...extra });
+  const pSab = reenvio(SAB, eSab);
+  ok(igual(pSab.acoes.map(a => [a.tipo, a.grupo]), [['reenvio', 'Grupo geral'], ['reenvio', 'Multimídia · Foto'], ['reenvio', 'Multimídia · Filmagem e Câmeras']]),
+    'reenvio do sábado pequeno: só os três grupos com escala', JSON.stringify(pSab.acoes.map(a => a.grupo)));
+  ok(pSab.acoes.every(a => !/não vamos precisar de (PROJEÇÃO|ILUMINAÇÃO|EDIÇÃO|HEAD|TRANSMISSÃO)/.test(a.texto)), 'nenhum "não vamos precisar de" repetido para quem não serve');
+  const pDom = reenvio(DOM, eDom);
+  ok(pDom.acoes.length === 8 && pDom.acoes.every(a => a.tipo === 'reenvio'), 'reenvio do domingo: os oito grupos', JSON.stringify(pDom.acoes.map(a => a.grupo)));
+  ok(reenvio(SAB, eSab, { reenviar: false }).acoes.length === 0 && reenvio(DOM, eDom, { reenviar: false }).acoes.length === 0, 'fora da rodada do reenvio, nada sai de novo');
+  ok(igual(linhasDoRobo(S, SAB, link).map(l => l.ass), assAntes.sab), 'o `aviso` não entra na assinatura');
+}
+
 console.log(`sabado-pequeno: ${feitas - falhas}/${feitas}`);
 if (falhas) process.exit(1);

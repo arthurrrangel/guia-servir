@@ -12,6 +12,12 @@
    A tabela de grupos é a do robô de 08/10 (claude/whatsapp-robo-grupos-pelo-
    numero-da-igreja-08-10-2026.md, no Project).
 
+   02/12/2026, o Arthur, depois de mandar pelo botão as escalas do Follow
+   (05/12) e do domingo (06/12): "Sobre as escalas do follow sabado e domingo
+   disparar amanha novamente sexta e sabado ate o dia do culto da
+   multimidia". É o reenvio diário (`reenvio`, na Mídia, e as rodadas
+   marcadas `reenviar`).
+
    Mudar ministério, grupo ou horário é aqui. O segredo NÃO fica aqui: fica
    em .env, que o configurar.command cria e que nunca vai para o git. */
 
@@ -19,7 +25,7 @@ export const CONFIG = {
   /* o sistema, de onde o robô lê a escala pronta (/api/robo/grupos) */
   site: 'https://escalas.guiaservir.com',
   /* a versão que o robô conta ao sistema a cada passada */
-  versao: '2026-10-26 9d',
+  versao: '2026-12-02 10a',
 
   /* o número da igreja, em que o robô entra como aparelho conectado. Ligado
      a qualquer outro número, o robô não posta nada */
@@ -45,6 +51,13 @@ export const CONFIG = {
         'Multimídia · Transmissão': 'Multimídia · Transmissão',
       },
       grupoDaCobranca: 'Multimídia · Geral',
+      /* O REENVIO ATÉ O DIA DO CULTO (regras.mjs): a escala que já está no
+         grupo sai de novo, inteira, uma vez por dia, nas rodadas `reenviar`.
+         · datas: só as escalas destes cultos. O pedido de 02/12 foi o das
+           duas escalas desta semana;
+         · sempre: true faz valer para toda escala da Mídia, toda semana
+           (só com o sim do Arthur). */
+      reenvio: { sempre: false, datas: ['2026-12-05', '2026-12-06'] },
     },
     louvor: {
       automatico: false,
@@ -65,14 +78,22 @@ export const CONFIG = {
   /* as rodadas do dia (só do ministério automático), na hora de Brasília.
      · primeira: a escala de daqui a 2 dias sai pela primeira vez (qui → sábado, sex → domingo);
      · cobrar: cobra no geral quem ainda falta confirmar;
+     · reenviar: manda de novo a escala que não mudou, no grupo que ainda
+       não a viu hoje (o `reenvio` do ministério). Sai às 12:00; a das 19:58
+       só manda o que a do meio-dia não conseguiu (Mac fora do ar na hora);
      · toda rodada repõe o grupo cuja escala mudou depois do envio e manda o que
        ficou para trás (Mac desligado na hora certa). */
   rodadas: [
     { hhmm: '09:00', primeira: false, cobrar: false },
-    { hhmm: '12:00', primeira: false, cobrar: true },
-    { hhmm: '19:58', primeira: true, cobrar: true },
+    { hhmm: '12:00', primeira: false, cobrar: true, reenviar: true },
+    { hhmm: '19:58', primeira: true, cobrar: true, reenviar: true },
   ],
   diasDeAntecedencia: 2,
+  /* o reenvio diário: só de tantos dias antes do culto em diante (escala
+     mandada na segunda não vira uma semana de repetição) e, no dia do culto,
+     só com estas horas de folga */
+  reenvioDiasAntes: 3,
+  reenvioAteHorasAntes: 3,
   /* escala postada antes da hora (a pedido: o botão ou --mandar-agora): no
      automático, o robô continua repondo as trocas dela até esta distância; a
      cobrança segue na janela. É também o limite do pedido (o mesmo do sistema) */
