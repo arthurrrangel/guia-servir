@@ -20,7 +20,7 @@
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { ACERVO } from './tv-acervo';
-import { FEED, FEED_ENVIOS, arrumar, ehDoCanal, idValido, lerFeed, oEmbed, type Bruto, type Mensagem } from './tv';
+import { FEED, FEED_ENVIOS, arrumar, ehDoCanal, idValido, lerFeed, oEmbed, pareceAgendada, type Bruto, type Mensagem } from './tv';
 
 /** de quanto em quanto tempo a página confere o canal (segundos) */
 export const RENOVA = 900;
@@ -39,7 +39,7 @@ const doCanal = unstable_cache(async (): Promise<Bruto[]> => {
   if (!brutos.length) brutos = lerFeed(await texto(FEED_ENVIOS));
   if (!brutos.length) throw new Error('o feed do canal veio sem nenhuma transmissão');
   return brutos;
-}, ['guia-church-tv', 'lista', 'v1'], { revalidate: RENOVA });
+}, ['guia-church-tv', 'lista', 'v2'], { revalidate: RENOVA });
 
 export type Fonte = 'youtube' | 'reserva';
 
@@ -51,10 +51,18 @@ const reserva = () => ({ lista: ACERVO.map(arrumar), fonte: 'reserva' as Fonte }
 
 /** as mensagens do canal, a mais nova primeiro; nunca falha e nunca vem vazia.
  *  Na mesma página (os metadados e o corpo) a lista é pedida uma vez só. */
-export const mensagens = cache(async (): Promise<{ lista: Mensagem[]; fonte: Fonte }> => {
+/* `marcada`: a transmissão que o canal já agendou e ainda não começou (fica
+   fora da lista; ver pareceAgendada em lib/site/tv.ts). A conta é feita a
+   cada pedido, e não na lista guardada: ela depende da hora. */
+export const mensagens = cache(async (): Promise<{ lista: Mensagem[]; fonte: Fonte; marcada?: Mensagem }> => {
   if (Date.now() < semCanalAte) return reserva();
   try {
-    return { lista: (await doCanal()).map(arrumar), fonte: 'youtube' };
+    const agora = new Date();
+    const brutos = await doCanal();
+    const marcada = brutos.find(b => pareceAgendada(b, agora));
+    const lista = brutos.filter(b => !pareceAgendada(b, agora)).map(arrumar);
+    if (!lista.length) return reserva();
+    return { lista, fonte: 'youtube', ...(marcada ? { marcada: arrumar(marcada) } : {}) };
   } catch (e) {
     semCanalAte = Date.now() + TREGUA_MS;
     console.warn('[tv] o canal não respondeu; a página sai com a lista de reserva.', e instanceof Error ? e.message : e);

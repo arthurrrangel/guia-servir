@@ -41,7 +41,7 @@ export const FEED = `https://www.youtube.com/feeds/videos.xml?playlist_id=UULV${
 export const FEED_ENVIOS = `https://www.youtube.com/feeds/videos.xml?channel_id=${CANAL.id}`;
 
 /** o que o feed diz de um vídeo, como o YouTube escreve */
-export type Bruto = { id: string; titulo: string; publicado: string; descricao?: string };
+export type Bruto = { id: string; titulo: string; publicado: string; descricao?: string; visualizacoes?: number };
 /** o que a página mostra */
 export type Mensagem = {
   id: string;
@@ -96,9 +96,31 @@ export function lerFeed(xml: string): Bruto[] {
     if (!Number.isFinite(Date.parse(publicado))) continue;
     vistos.add(id);
     const descricao = semEntidades((campo(e, 'media:description') || '').replace(/\n+/g, ' '));
-    saida.push({ id, titulo, publicado, ...(descricao ? { descricao } : {}) });
+    const views = /<media:statistics[^>]*\sviews="(\d+)"/.exec(e)?.[1];
+    saida.push({ id, titulo, publicado, ...(descricao ? { descricao } : {}), ...(views !== undefined ? { visualizacoes: Number(views) } : {}) });
   }
   return saida;
+}
+
+/* TRANSMISSÃO MARCADA NÃO É MENSAGEM · 05/12/2026
+
+   O feed da lista de transmissões traz também a transmissão AGENDADA, assim
+   que ela é criada no YouTube. Medido em 05/12, 18h20: em 1º lugar vinha
+   "Ceia do Senhor na Guia Church | 10h #aovivo", criada em 04/12 às 20h14,
+   para domingo 06/12 às 10h, com 0 visualizações; a página /tv a mostrava
+   como "A mais recente", com o botão "Assistir", 15 horas antes de começar
+   (o YouTube só responde "Este evento ao vivo começará em 15 horas").
+
+   O sinal que o feed dá é esse: 0 visualizações num vídeo recente. Gravação
+   de verdade tem visualização na primeira hora; transmissão no ar também
+   conta. Vídeo antigo com 0 (raro, mas possível) não entra na regra: só os
+   criados nos últimos 15 dias. O estado exato (agendada, ao vivo, terminou)
+   quem lê é a página de links, pela /live do canal (lib/links/aovivo.ts). */
+const QUINZE_DIAS_MS = 15 * 86400000;
+export function pareceAgendada(b: Bruto, agora: Date = new Date()): boolean {
+  if (b.visualizacoes !== 0) return false;
+  const t = Date.parse(b.publicado);
+  return Number.isFinite(t) && agora.getTime() - t < QUINZE_DIAS_MS;
 }
 
 /* ----------------------------------------------------------- o título --- */
