@@ -59,8 +59,9 @@ export const ehEvento = (s: string | null | undefined): s is Evento => !!s && Ob
    '/' e '/servir' são a mesma LP (o guiaservir.com reescreve a raiz), e
    '/follow' é a raiz do guiafollow.com, pelo mesmo caminho. '/tv/<id>' é a
    página de uma mensagem da GUIA Church TV: o id é o do vídeo no YouTube,
-   público (30/11/2026). */
-const PUBLICAS = /^\/(?:|sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|acessar|servir|servir\/onde-me-encaixo|servir\/[a-z0-9-]+|servir\/[a-z0-9-]+\/cadastro|followcamp|follow|virada|tv|tv\/[A-Za-z0-9_-]{11})\/?$/;
+   público (30/11/2026). '/links' é a porta da bio do Instagram (05/12/2026);
+   o /links/ir/<id> é redirecionamento, não página, e não entra. */
+const PUBLICAS = /^\/(?:|sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|acessar|servir|servir\/onde-me-encaixo|servir\/[a-z0-9-]+|servir\/[a-z0-9-]+\/cadastro|followcamp|follow|virada|tv|tv\/[A-Za-z0-9_-]{11}|links)\/?$/;
 
 export function paginaPublica(caminho: string): boolean {
   return PUBLICAS.test(caminho);

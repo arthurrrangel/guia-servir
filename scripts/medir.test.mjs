@@ -23,7 +23,7 @@ const ok = (cond, queixa) => { if (!cond) { mal++; console.error(`MAL  ${queixa}
 /* ------------------------------------------- 1. as páginas que podem entrar --- */
 for (const p of ['/', '/sobre', '/cultos', '/como-chegar', '/eventos', '/pequena-guia', '/ofertar', '/privacidade', '/acessar',
   '/servir', '/servir/', '/servir/onde-me-encaixo', '/servir/midia', '/servir/kids', '/servir/midia/cadastro', '/followcamp', '/follow',
-  '/virada', '/tv', '/tv/', '/tv/8eudNk-fsSo', '/tv/_DkjwtjbzkQ']) {
+  '/virada', '/tv', '/tv/', '/tv/8eudNk-fsSo', '/tv/_DkjwtjbzkQ', '/links', '/links/']) {
   ok(paginaPublica(p), `página pública ficou de fora: ${p}`);
 }
 for (const p of ['/eu', '/eu/ab12cd34ef', '/eu/ab12cd34ef/culto/2026-10-25', '/candidatura/xyz789', '/cronograma/tok123',
@@ -31,7 +31,9 @@ for (const p of ['/eu', '/eu/ab12cd34ef', '/eu/ab12cd34ef/culto/2026-10-25', '/c
   '/escala', '/painel', '/painel/candidaturas', '/time', '/time/conferir', '/ajustes', '/entrar', '/equipe/midia',
   '/followcamp/painel', '/followcamp/pagar', '/followcamp/inscricao', '/servir/midia/cadastro/extra', '/api/cron', '/follow/extra',
   '/sobre/../eu/abc', '//eu/abc', '/eu/abc?x=1',
-  '/tv/curto', '/tv/8eudNk-fsSo/extra', '/tv/capa/8eudNk-fsSo-g.jpg', '/tv/8eudNk-fsS%2F']) {
+  '/tv/curto', '/tv/8eudNk-fsSo/extra', '/tv/capa/8eudNk-fsSo-g.jpg', '/tv/8eudNk-fsS%2F',
+  /* o clique da página de links é redirecionamento, não página (05/12/2026) */
+  '/links/ir/virada-2027', '/links/extra']) {
   ok(!paginaPublica(p), `página do sistema passou como pública: ${p}`);
 }
 

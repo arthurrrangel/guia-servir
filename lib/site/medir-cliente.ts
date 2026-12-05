@@ -60,8 +60,23 @@ export function visitaNoPixel() {
   try { (window as JanelaComPixel).fbq!('track', 'PageView'); } catch {}
 }
 
+/* 05/12/2026: a inscrição feita numa página aberta pela /links (o clique de lá
+   leva ?de=links) conta também como conversão da página de links. Sem dado
+   da pessoa: só qual inscrição. */
+const PELA_BIO: Partial<Record<Evento, string>> = { reserva_virada: 'virada-2027' };
+
+function conversaoDosLinks(evento: Evento) {
+  const item = PELA_BIO[evento];
+  if (!item) return;
+  try {
+    if (new URLSearchParams(location.search).get('de') !== 'links') return;
+    navigator.sendBeacon?.('/api/links/visita', new Blob([JSON.stringify({ tipo: 'conversao', item })], { type: 'application/json' }));
+  } catch { /* medir nunca quebra a página */ }
+}
+
 export function medir(evento: Evento, dados: Record<string, string> = {}) {
   if (typeof window === 'undefined') return;
+  conversaoDosLinks(evento);
   if (VERCEL_EVENTOS) { try { track(NA_VERCEL[evento], dados); } catch {} }
   if (pixelLigado()) {
     const m = NA_META[evento];

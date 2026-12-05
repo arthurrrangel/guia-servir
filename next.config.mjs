@@ -154,7 +154,7 @@ const NO_SERVIR = [{ type: 'host', value: '(?:escalas\\.)?guiaservir\\.com' }];
 const NA_IGREJA = [{ type: 'host', value: 'guiachurch\\.com' }];
 const NO_FOLLOW = [{ type: 'host', value: '(?:www\\.)?guiafollow\\.com' }];
 /* as páginas da igreja (app/(igreja)/) */
-const DA_IGREJA = 'sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|virada|tv';
+const DA_IGREJA = 'sobre|cultos|como-chegar|eventos|pequena-guia|ofertar|privacidade|virada|tv|links';
 /* o Servir (app/(servir)/) e o sistema (app/(sistema)/, menos o Follow Camp) */
 const DO_SERVIR = 'servir|acessar|eu|entrar|painel|escala|time|ajustes|equipe|candidatura|confirmar|cheguei|disponibilidade|cronograma|cronogramas|demandas|ministerios|dress';
 
@@ -176,6 +176,9 @@ const REGRAS_DOS_SITES = [
   /* 30/11/2026: a GUIA Church TV também é da igreja (a página e a de cada mensagem) */
   { source: '/tv', has: NO_FOLLOW, destination: `${IGREJA}/tv`, permanent: false },
   { source: '/tv/:resto+', has: NO_FOLLOW, destination: `${IGREJA}/tv/:resto+`, permanent: false },
+  /* 05/12/2026: a página de links (a bio do Instagram) e o clique dela também */
+  { source: '/links', has: NO_FOLLOW, destination: `${IGREJA}/links`, permanent: false },
+  { source: '/links/:resto+', has: NO_FOLLOW, destination: `${IGREJA}/links/:resto+`, permanent: false },
   { source: '/:pagina((?!api|_next|follow|tipos|fotos|site|_vercel)[^./]+)', has: NO_FOLLOW, destination: '/', permanent: false },
   /* o Follow visto dos outros dois sites */
   { source: '/follow', has: NA_IGREJA, destination: `${FOLLOW}/`, permanent: false },
@@ -184,6 +187,8 @@ const REGRAS_DOS_SITES = [
   { source: `/:pagina(${DA_IGREJA})`, has: NO_SERVIR, destination: `${IGREJA}/:pagina`, permanent: false },
   /* a página de cada mensagem da GUIA Church TV (30/11/2026) */
   { source: '/tv/:resto+', has: NO_SERVIR, destination: `${IGREJA}/tv/:resto+`, permanent: false },
+  /* o clique da página de links (05/12/2026); a própria /links já vai pelo DA_IGREJA */
+  { source: '/links/:resto+', has: NO_SERVIR, destination: `${IGREJA}/links/:resto+`, permanent: false },
   { source: '/servir', has: NA_IGREJA, destination: `${SERVIR}/`, permanent: false },
   /* em duas regras, e não uma com `/:resto*`: na Vercel o resto vazio deixava
      a barra no fim (guiachurch.com/eu → guiaservir.com/eu/), e o Next ainda
@@ -255,6 +260,10 @@ const nextConfig = {
          próprio arquivo, e não só na página, porque a imagem pode ser achada
          por outro caminho que não a /followcamp. */
       { source: '/followcamp/a/:arquivo(fc26-.*)', headers: [NAO_INDEXAR] },
+      /* 05/12/2026: a /links é um menu de atalhos (a home é quem deve aparecer na
+         busca); o clique dela é só um redirecionamento contado */
+      { source: '/links', headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] },
+      { source: '/links/:caminho+', headers: [NAO_INDEXAR] },
     ];
   },
   /* FOLLOW CAMP 2027 · 29/09/2026

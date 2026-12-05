@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Capturado em 05/12/2026 às 18h20 (feed da lista de transmissões do canal GUIA Church TV). Títulos cortados em 60 caracteres na captura. -->
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <title>Transmissões ao vivo</title>
+ <entry>
+  <id>yt:video:HXaDWD6AkxU</id>
+  <yt:videoId>HXaDWD6AkxU</yt:videoId>
+  <yt:channelId>UCm1qdhlySyNhwim44o1c_Gw</yt:channelId>
+  <title>Ceia do Senhor na Guia Church | 10h #aovivo</title>
+  <published>2026-12-04T23:14:59+00:00</published>
+  <media:group><media:community><media:statistics views="0"/></media:community></media:group>
+ </entry>
+ <entry>
+  <id>yt:video:ZGdLIgosZuA</id>
+  <yt:videoId>ZGdLIgosZuA</yt:videoId>
+  <yt:channelId>UCm1qdhlySyNhwim44o1c_Gw</yt:channelId>
+  <title>BERIT: QUE A TUA MÃO NUNCA ESQUEÇA QUEM A FORTALECEU - CULTO</title>
+  <published>2026-11-30T05:48:10+00:00</published>
+  <media:group><media:community><media:statistics views="395"/></media:community></media:group>
+ </entry>
+ <entry>
+  <id>yt:video:MG04EecS9e8</id>
+  <yt:videoId>MG04EecS9e8</yt:videoId>
+  <yt:channelId>UCm1qdhlySyNhwim44o1c_Gw</yt:channelId>
+  <title>UM NOVO TEMPO: MULHERES QUE ANTECIPAM MILAGRES - CHÁ DE MULH</title>
+  <published>2026-11-29T04:08:33+00:00</published>
+  <media:group><media:community><media:statistics views="217"/></media:community></media:group>
+ </entry>
+ <entry>
+  <id>yt:video:8eudNk-fsSo</id>
+  <yt:videoId>8eudNk-fsSo</yt:videoId>
+  <yt:channelId>UCm1qdhlySyNhwim44o1c_Gw</yt:channelId>
+  <title>EMANUEL: DEUS NÃO TE ENVIA SOZINHO - CULTO DE CELEBRAÇÃO - A</title>
+  <published>2026-11-23T06:21:22+00:00</published>
+  <media:group><media:community><media:statistics views="330"/></media:community></media:group>
+ </entry>
+</feed>
