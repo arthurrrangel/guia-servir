@@ -21,6 +21,7 @@ await import('./links/aovivo.test.ts');
 await import('./links/cliques.test.ts');
 await import('./links/destaques.test.ts');
 await import('./links/tv-agendada.test.ts');
+await import('./links/itens.test.ts');
 
 const folha = readFileSync('components/links/links.css', 'utf8');
 const pagina = readFileSync('components/links/PaginaLinks.tsx', 'utf8');

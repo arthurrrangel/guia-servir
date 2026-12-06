@@ -225,7 +225,8 @@ export function montarPagina(args: {
   const grupos = ORDEM_GRUPOS.map((grupo) => ({
     grupo,
     titulo: TITULOS_GRUPO[grupo],
-    itens: livres.filter((i) => i.grupo === grupo && !usados.has(i.id)),
+    /* a ordem de quem reordenou no painel vale; sem ela, a dos pontos (sort estável) */
+    itens: livres.filter((i) => i.grupo === grupo && !usados.has(i.id)).sort((a, b) => (a.ordem ?? 1000) - (b.ordem ?? 1000)),
   })).filter((g) => g.itens.length > 0);
 
   const tema: Tema = pontuados.find((i) => i.fixado && i.tema)?.tema ?? "casa";

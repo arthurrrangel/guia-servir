@@ -250,9 +250,12 @@ const SECOES_ADMIN: { v: string; rot: string; icone: NomeDoIcone }[] = [
   { v: 'followcamp', rot: 'Follow Camp', icone: 'calendario' },
   /* 118 · as reservas da Virada 2027 (21/11/2026): página própria, como o Camp */
   { v: 'virada', rot: 'Virada 2027', icone: 'calendario' },
+  /* 124 · a página de links da bio (guiachurch.com/links), 05/12/2026 */
+  { v: 'links', rot: 'Página de links', icone: 'link' },
 ];
 const HREF_ADMIN = (v: string) => v === 'panorama' ? '/demandas/admin'
-  : v === 'followcamp' ? '/demandas/admin/followcamp' : v === 'virada' ? '/demandas/admin/virada' : `/demandas/admin?secao=${v}`;
+  : v === 'followcamp' ? '/demandas/admin/followcamp' : v === 'virada' ? '/demandas/admin/virada'
+  : v === 'links' ? '/demandas/admin/links' : `/demandas/admin?secao=${v}`;
 function SecoesDaAdministracao({ caminho, secaoAberta, forma }: {
   caminho: string; secaoAberta: string | null; forma: 'lateral' | 'fita';
 }) {
@@ -260,7 +263,8 @@ function SecoesDaAdministracao({ caminho, secaoAberta, forma }: {
   const secao = caminho === '/demandas/admin' ? (secaoAberta || 'panorama')
     : caminho.startsWith('/demandas/admin/pessoas') ? 'pessoas'
     : caminho.startsWith('/demandas/admin/followcamp') ? 'followcamp'
-    : caminho.startsWith('/demandas/admin/virada') ? 'virada' : '';
+    : caminho.startsWith('/demandas/admin/virada') ? 'virada'
+    : caminho.startsWith('/demandas/admin/links') ? 'links' : '';
   const fita = useFitaQueRola<HTMLElement>();
   return (
     <nav className={`${forma === 'lateral' ? 'dm-nav dm-adm-faixa' : 'dm-subabas dm-adm-fita'}`} aria-label="Seções da administração"

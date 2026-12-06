@@ -1,0 +1,48 @@
+/* O painel da página de links (05/12/2026, migração 124) mora dentro da
+   Administração das Demandas e usa a folha de lá (`demandas.css`): as peças,
+   as cores e os espaços são os do sistema. Aqui só o que é deste painel. */
+.painel{display:block}
+
+/* a caixa das opções mede a si mesma (container query): precisa de largura definida */
+.periodo{width:min(100%,360px);margin:0 0 var(--dm-e5) auto}
+.periodo :global(.dm-opcoes),.grupoCampos :global(.dm-opcoes){grid-template-columns:repeat(3,minmax(0,1fr))}
+.ancora{scroll-margin-top:var(--dm-e5)}
+
+.lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--dm-linha);border-radius:var(--dm-r3);background:var(--dm-sup);overflow:hidden}
+.linha{display:flex;align-items:center;justify-content:space-between;gap:var(--dm-e3);padding:var(--dm-e3) var(--dm-e4);border-top:1px solid var(--dm-linha)}
+.linha:first-child{border-top:0}
+.linha[data-oculto] .titulo{color:var(--dm-mudo)}
+.texto{display:flex;flex-direction:column;gap:2px;min-width:0}
+.titulo{font-weight:600;color:var(--dm-ink);overflow-wrap:anywhere}
+.sub{color:var(--dm-mudo);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.etiquetas{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
+.cliques{color:var(--dm-mudo);font-size:12px;font-variant-numeric:tabular-nums}
+.aviso{color:var(--dm-bad);font-size:12px}
+.acoes{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+
+.form{display:block}
+.trio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.6fr);gap:var(--dm-e3)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--dm-e3)}
+.grupoCampos{margin:0 0 var(--dm-e5);padding:var(--dm-e3) var(--dm-e4) 0;border:1px solid var(--dm-linha);border-radius:var(--dm-r3);min-width:0}
+.grupoCampos legend{padding:0 6px;font-size:13px;font-weight:600;color:var(--dm-ink-2)}
+.grupoCampos > :global(.dm-caixinha){margin-bottom:var(--dm-e3)}
+.grupoCampos > :global(.dm-opcoes-caixa){margin-bottom:var(--dm-e3)}
+.dias{display:flex;flex-wrap:wrap;gap:4px var(--dm-e4);margin-bottom:var(--dm-e3)}
+.dica{margin:0 0 var(--dm-e3);color:var(--dm-mudo);font-size:13px}
+.fimForm{display:flex;justify-content:flex-end;gap:var(--dm-e2)}
+
+.tab td{vertical-align:top}
+.num,.tab th.num,.tab td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.linkCamp{display:flex;flex-wrap:wrap;align-items:center;gap:var(--dm-e2);margin:0 0 var(--dm-e4)}
+.linkCamp code{padding:6px 8px;border-radius:var(--dm-r2);background:var(--dm-sup-3);font-size:13px;overflow-wrap:anywhere}
+
+.historico{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--dm-ink-2)}
+.historico span{color:var(--dm-mudo);font-variant-numeric:tabular-nums;margin-right:4px}
+
+@media(max-width:699px){
+  .linha{flex-direction:column;align-items:stretch}
+  .acoes{justify-content:flex-start}
+  .trio,.duo{grid-template-columns:1fr}
+  .periodo{width:100%}
+  .fimForm > *{flex:1}
+}

@@ -57,6 +57,8 @@ export type Item = {
   tema?: Tema;
   /** rotulo: como a data aparece quando não é "dia, hora" (evento de vários dias: "05 a 10 de fevereiro") */
   evento?: { inicio: string; fim?: string; local?: string; inscricao?: boolean; rotulo?: string };
+  /** Posição dentro do grupo, quando alguém reordenou no painel (lib/links/itens.ts) */
+  ordem?: number;
 };
 
 export type Pregacao = { videoId: string; titulo: string; publicadoEm: string; href: string; capa?: string };

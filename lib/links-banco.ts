@@ -13,6 +13,7 @@
    grava e responde false. Quem chama não espera por isto (after()).
    ============================================================================= */
 import type { Registro } from './links/cliques';
+import type { LinhaDoBanco } from './links/itens';
 
 if (typeof window !== 'undefined') throw new Error('lib/links-banco.ts é só do servidor');
 
@@ -67,6 +68,29 @@ export async function registrar(r: Registro, teto = 2500): Promise<boolean> {
     return res.status === 201;
   } catch {
     return false;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/** O que o painel mudou ou criou (migração 124). Lança erro quando o banco não responde: quem
+ *  guarda (lib/links/servidor.ts) fica com a última lista boa, e sem nenhuma usa a do código. */
+export async function lerItensDoBanco(teto = 3000): Promise<LinhaDoBanco[]> {
+  const { url, chave } = config();
+  if (!chave) return [];
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), teto);
+  try {
+    const res = await fetch(`${url}/rest/v1/links_itens?select=id,dados,ordem,apagado`, {
+      headers: { apikey: chave, Authorization: `Bearer ${chave}` },
+      signal: ctl.signal,
+      cache: 'no-store',
+    });
+    /* 404: a 124 ainda não rodou; vale a lista do código */
+    if (res.status === 404) return [];
+    if (!res.ok) throw new Error(`links_itens respondeu ${res.status}`);
+    const j: unknown = await res.json();
+    return Array.isArray(j) ? (j as LinhaDoBanco[]) : [];
   } finally {
     clearTimeout(t);
   }
